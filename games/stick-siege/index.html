@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stick Siege</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8e3f1;--panel:#ffffff;--ink:#1d1a24;--muted:#5d5670;--gold:#a8710a;--line:#cfc6de;--btn:#2d2640;--btn-ink:#ffffff;--blue:#2f6fe0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15121c;--panel:#221d2e;--ink:#eee9f7;--muted:#a79fbb;--gold:#f0b43a;--line:#3a3250;--btn:#433a60;--btn-ink:#ffffff;--blue:#6d9cf0}}
+:root[data-theme="dark"]{--bg:#15121c;--panel:#221d2e;--ink:#eee9f7;--muted:#a79fbb;--gold:#f0b43a;--line:#3a3250;--btn:#433a60;--btn-ink:#ffffff;--blue:#6d9cf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-family:"Bowlby One",Impact,"Arial Black",sans-serif;font-size:clamp(28px,5vw,46px);margin:0;line-height:1.1}
+.sub{color:var(--muted);margin:4px 0 14px;font-weight:600}
+.stage{position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--line)}
+canvas{display:block;width:100%;height:auto;background:#f4a261;touch-action:manipulation}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.stat{font-weight:800;font-size:20px;min-width:120px}
+.stat.gold{color:var(--gold)}
+.group{display:flex;flex-wrap:wrap;gap:8px;background:var(--panel);border:1px solid var(--line);padding:8px;border-radius:12px}
+button{font:inherit;font-weight:800;border:0;border-radius:9px;padding:9px 12px;background:var(--btn);color:var(--btn-ink);cursor:pointer;position:relative;overflow:hidden;min-width:92px;text-align:left}
+button small{display:block;font-weight:600;opacity:.8;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.on{background:var(--blue)}
+.cool{position:absolute;left:0;bottom:0;height:4px;background:#f0b43a;width:0}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,16,30,.62);color:#fff;text-align:center;padding:16px}
+.overlay h2{font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(26px,5vw,52px);margin:0}
+.overlay p{margin:0;max-width:52ch;font-weight:600}
+.overlay button{background:#f0b43a;color:#1d1a24;text-align:center;font-size:18px;padding:12px 22px}
+.hidden{display:none}
+.levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.overlay .levels button{background:rgba(255,255,255,.15);color:#fff;font-size:14px;padding:8px 12px;min-width:120px}
+.overlay .levels button.pick{background:#fff;color:#1d1a24}
+.overlay .levels button:disabled{opacity:.35}
+.help{color:var(--muted);font-size:14px;margin-top:10px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Stick Siege</h1>
+  <p class="sub">Mine gold, train your army, and knock down the red tower before they knock down yours.</p>
+  <div class="stage">
+    <canvas id="game" width="1200" height="520" aria-label="Battlefield"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">Ready for battle?</h2>
+      <p id="ovText">Diggers bring you gold. Spend it on fighters, then send them to attack when your army is strong.</p>
+      <div class="levels" id="levels"></div>
+      <button id="startBtn">Start battle</button>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="stat gold" id="gold">Gold 500</div>
+    <div class="stat" id="pop">Army 0/30</div>
+    <div class="group" id="trainGroup"></div>
+    <div class="group">
+      <button data-cmd="defend" class="on">Defend<small>Key D</small></button>
+      <button data-cmd="hold">Hold<small>Key H</small></button>
+      <button data-cmd="attack">Attack<small>Key A</small></button>
+    </div>
+  </div>
+  <p class="help">Keys 1 to 5 train units. Dragons fly, so only Bowmen and Dragons can hit them. Bowmen shoot from far away. Brutes are slow but smash groups.</p>
+</div>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=1200,H=520,GY=440,MAXPOP=30;
+const TYPES={
+  digger:{name:'Digger',cost:150,hp:60,speed:55,dmg:0,range:0,rate:1,size:1,cool:3,key:'1'},
+  blade:{name:'Blade',cost:125,hp:130,speed:75,dmg:14,range:26,rate:.8,size:1,cool:2,key:'2'},
+  bowman:{name:'Bowman',cost:300,hp:70,speed:55,dmg:11,range:270,rate:1.6,size:1,cool:4,key:'3'},
+  brute:{name:'Brute',cost:650,hp:700,speed:32,dmg:50,range:42,rate:2.1,size:1.7,cool:10,key:'4'},
+  dragon:{name:'Dragon',cost:1000,hp:520,speed:62,dmg:20,range:130,rate:1.3,size:1,cool:15,key:'5',flying:true,hitsAir:true}
+};
+TYPES.bowman.hitsAir=true;
+const LEVELS=[
+  {name:'Green Hills',tip:'Red only has Blades here. Get a few Diggers going first.',income:.7,castle:1800,gold:300,units:['blade'],attackAt:5,sky:['#2f5d8a','#7fb4d6','#cde7c8'],hills:['#5f8f4e','#3f6b36'],ground:'#2f4a28'},
+  {name:'Dusty Canyon',tip:'Red Bowmen shoot from far. Charge them with Blades.',income:.9,castle:2200,gold:450,units:['blade','bowman'],attackAt:6,sky:['#6b4a2b','#d98c4a','#f3c98b'],hills:['#b0673a','#7d4526'],ground:'#4a2c1a'},
+  {name:'Red Rocks',tip:'Brutes show up now. Bowmen and a Dragon help a lot.',income:1,castle:2500,gold:500,units:['blade','bowman','brute'],attackAt:7,sky:['#3b2a6b','#c8577a','#f4a261'],hills:['#7b3f6e','#5a2d57'],ground:'#3a2338'},
+  {name:'Night March',tip:'Red can buy Dragons later. Only Bowmen and Dragons can hit flyers.',income:1.15,castle:3000,gold:600,units:['blade','bowman','brute','dragon'],dragonAfter:120,attackAt:8,sky:['#070b1f','#1d2757','#3d3f7a'],hills:['#1f2244','#151733'],ground:'#0e0f22'},
+  {name:"Dragon's Peak",tip:'The final battle. Red starts with a Dragon!',income:1.3,castle:3600,gold:700,units:['blade','bowman','brute','dragon'],dragonAfter:0,startDragon:true,attackAt:8,sky:['#2a0a0a','#8a1f12','#e0662a'],hills:['#4a1a14','#2c0f0c'],ground:'#1c0907'}
+];
+let level=0,unlocked=1;
+try{unlocked=Math.max(1,Math.min(LEVELS.length,parseInt(localStorage.getItem('stickSiegeUnlocked'))||1))}catch(e){}
+const TEAM=[
+  {castleX:70,mineX:230,defendX:330,color:'#2f6fe0'},
+  {castleX:1130,mineX:970,defendX:870,color:'#e0402f'}
+];
+const CASTLE_HP=2500;
+let S;
+
+function reset(){
+  const L=LEVELS[level];
+  S={units:[],arrows:[],bodies:[],floats:[],flames:[],gold:[500,L.gold],castle:[CASTLE_HP,L.castle],castleMax:[CASTLE_HP,L.castle],
+     cmd:['defend','defend'],cool:{digger:0,blade:0,bowman:0,brute:0,dragon:0},aiCool:0,over:null,t:0,running:false};
+  spawn(0,'digger');spawn(0,'digger');spawn(1,'digger');spawn(1,'digger');
+  if(L.startDragon)spawn(1,'dragon');
+  setCmd('defend');
+}
+function pop(team){return S.units.filter(u=>u.team===team).length}
+function spawn(team,type){
+  const T=TYPES[type];
+  S.units.push({team,type,x:TEAM[team].castleX+(team?-45:45)+(Math.random()*20-10),
+    y:Math.random()*18-9,hp:T.hp,max:T.hp,cd:0,phase:Math.random()*6,moving:false,
+    swing:0,carry:0,mineT:0,state:'toMine',face:team?-1:1,slot:Math.random()*40-20});
+}
+function buy(type){
+  if(!S.running||S.over)return;
+  const T=TYPES[type];
+  if(S.gold[0]<T.cost||S.cool[type]>0||pop(0)>=MAXPOP)return;
+  S.gold[0]-=T.cost;S.cool[type]=T.cool;spawn(0,type);
+}
+function setCmd(c){
+  if(S)S.cmd[0]=c;
+  document.querySelectorAll('[data-cmd]').forEach(b=>b.classList.toggle('on',b.dataset.cmd===c));
+}
+function moveTo(u,x,sp,dt){
+  const d=x-u.x;
+  if(Math.abs(d)<3){u.moving=false;return true}
+  u.x+=Math.sign(d)*Math.min(Math.abs(d),sp*dt);
+  u.moving=true;u.face=Math.sign(d);
+  return false;
+}
+function floatText(x,y,txt,color){S.floats.push({x,y,txt,color,t:1.2})}
+
+function updDigger(u,dt){
+  const tm=TEAM[u.team],sp=TYPES.digger.speed;
+  if(u.state==='toMine'){
+    if(moveTo(u,tm.mineX+u.slot*0.5,sp,dt)){u.state='mining';u.mineT=2.2;u.face=u.team?-1:1}
+  }else if(u.state==='mining'){
+    u.mineT-=dt;u.phase+=dt*9;u.moving=false;
+    if(u.mineT<=0){u.carry=40;u.state='toBase'}
+  }else{
+    if(moveTo(u,tm.castleX+(u.team?-40:40),sp,dt)){
+      S.gold[u.team]+=u.team?Math.round(u.carry*LEVELS[level].income):u.carry;
+      if(u.team===0)floatText(u.x,GY-70,'+'+u.carry,'#f0b43a');
+      u.carry=0;u.state='toMine';
+    }
+  }
+}
+
+function airY(u){return GY-150+u.y+Math.sin(u.phase*.5)*6}
+function unitY(u){return TYPES[u.type].flying?airY(u):GY+u.y}
+function hitUnit(e,d){e.hp-=d}
+function hitCastle(team,d){S.castle[team]=Math.max(0,S.castle[team]-d)}
+
+function strike(u,target){
+  const T=TYPES[u.type];
+  const tx=target==='castle'?TEAM[1-u.team].castleX:target.x;
+  u.face=Math.sign(tx-u.x)||u.face;
+  if(u.cd>0)return;
+  u.cd=T.rate;u.swing=.3;
+  if(u.type==='bowman'){
+    const dur=Math.max(.35,Math.abs(tx-u.x)/600);
+    S.arrows.push({sx:u.x,sy:GY+u.y-40,tx,ty:target==='castle'?GY-60:unitY(target)-(TYPES[target.type].flying?0:30),t:0,dur,team:u.team,dmg:T.dmg,target});
+  }else if(u.type==='dragon'){
+    S.flames.push({x:u.x+u.face*30,y:airY(u)+4,tx,ty:target==='castle'?GY-80:unitY(target)-25,t:0,team:u.team});
+    if(target==='castle')hitCastle(1-u.team,T.dmg*1.5);
+    else for(const e of S.units)if(e.team!==u.team&&Math.abs(e.x-target.x)<55&&(!!TYPES[e.type].flying===!!TYPES[target.type].flying))hitUnit(e,T.dmg);
+  }else if(target==='castle'){
+    hitCastle(1-u.team,T.dmg);
+  }else if(u.type==='brute'){
+    for(const e of S.units)if(e.team!==u.team&&Math.abs(e.x-target.x)<45)hitUnit(e,T.dmg);
+  }else{
+    hitUnit(target,T.dmg);
+  }
+}
+
+function updFighter(u,dt){
+  const T=TYPES[u.type],dir=u.team?-1:1,cmd=S.cmd[u.team];
+  let best=null,bd=1e9;
+  for(const e of S.units){
+    if(e.team===u.team||e.hp<=0)continue;
+    if(TYPES[e.type].flying&&!T.hitsAir)continue;
+    const d=Math.abs(e.x-u.x);
+    if(d<bd){bd=d;best=e}
+  }
+  const ecx=TEAM[1-u.team].castleX;
+  const castleDist=Math.abs(ecx-u.x)-40;
+  if(best&&bd<=T.range){u.moving=false;strike(u,best);return}
+  if(castleDist<=T.range){u.moving=false;strike(u,'castle');return}
+  const sight=Math.max(T.range+60,210);
+  if(best&&bd<=sight&&cmd!=='hold'){
+    const side=Math.sign(u.x-best.x)||-dir;
+    moveTo(u,best.x+side*T.range*0.85,T.speed,dt);return;
+  }
+  if(cmd==='attack'){
+    moveTo(u,ecx-dir*(40+T.range*0.8)+u.slot*0.3,T.speed,dt);
+  }else if(cmd==='defend'){
+    const back=u.type==='bowman'?90:u.type==='brute'?-20:0;
+    moveTo(u,TEAM[u.team].defendX-dir*back+u.slot,T.speed,dt);
+  }else{u.moving=false}
+}
+
+function ai(dt){
+  S.aiCool-=dt;if(S.aiCool>0)return;S.aiCool=1.4;
+  const mine=S.units.filter(u=>u.team===1);
+  const diggers=mine.filter(u=>u.type==='digger').length;
+  const army=mine.length-diggers;
+  const L=LEVELS[level],ok=t=>L.units.includes(t);
+  const playerFlyers=S.units.some(u=>u.team===0&&TYPES[u.type].flying);
+  let want;
+  if(diggers<Math.min(6,3+Math.floor(S.t/80)))want='digger';
+  else{
+    const r=Math.random();
+    if(ok('dragon')&&S.t>=L.dragonAfter&&r<.12)want='dragon';
+    else if(ok('bowman')&&playerFlyers&&r<.6)want='bowman';
+    else if(ok('brute')&&S.t>140&&r<.25)want='brute';
+    else if(ok('bowman')&&r<.55)want='bowman';
+    else want='blade';
+  }
+  if(S.gold[1]>=TYPES[want].cost&&mine.length<MAXPOP){S.gold[1]-=TYPES[want].cost;spawn(1,want)}
+  if(army>=L.attackAt+Math.floor(S.t/100))S.cmd[1]='attack';
+  else if(army<=2)S.cmd[1]='defend';
+}
+
+function update(dt){
+  S.t+=dt;
+  S.gold[0]+=dt*2;S.gold[1]+=dt*2*LEVELS[level].income;
+  for(const k in S.cool)S.cool[k]=Math.max(0,S.cool[k]-dt);
+  ai(dt);
+  for(const u of S.units){
+    u.cd-=dt;u.swing=Math.max(0,u.swing-dt);
+    if(u.type==='digger')updDigger(u,dt);else updFighter(u,dt);
+    if(u.moving||TYPES[u.type].flying)u.phase+=dt*10;
+  }
+  for(const a of S.arrows){
+    a.t+=dt;
+    if(a.t>=a.dur&&!a.done){
+      a.done=true;
+      if(a.target==='castle')hitCastle(1-a.team,a.dmg);
+      else if(a.target.hp>0&&Math.abs(a.target.x-a.tx)<40)hitUnit(a.target,a.dmg);
+    }
+  }
+  S.arrows=S.arrows.filter(a=>!a.done);
+  for(const u of S.units)if(u.hp<=0)S.bodies.push({x:u.x,y:u.y,face:u.face,size:TYPES[u.type].size,team:u.team,t:2});
+  S.units=S.units.filter(u=>u.hp>0);
+  S.flames.forEach(f=>f.t+=dt);S.flames=S.flames.filter(f=>f.t<.45);
+  S.bodies.forEach(b=>b.t-=dt);S.bodies=S.bodies.filter(b=>b.t>0);
+  S.floats.forEach(f=>{f.t-=dt;f.y-=dt*30});S.floats=S.floats.filter(f=>f.t>0);
+  if(S.castle[1]<=0)endGame(true);
+  else if(S.castle[0]<=0)endGame(false);
+}
+
+function endGame(win){
+  S.over=win?'win':'lose';
+  const last=level===LEVELS.length-1;
+  if(win&&!last){
+    unlocked=Math.max(unlocked,level+2);
+    try{localStorage.setItem('stickSiegeUnlocked',String(unlocked))}catch(e){}
+  }
+  document.getElementById('ovTitle').textContent=win?(last?'You beat every level!':'Level '+(level+1)+' won!'):'Your tower fell';
+  document.getElementById('ovText').textContent=win
+    ?(last?'Dragon\'s Peak is yours, in '+Math.round(S.t)+' seconds. Try any level again for a faster time.':'Won in '+Math.round(S.t)+' seconds. Next up: '+LEVELS[level+1].name+'.')
+    :'Try more Diggers early, and keep Bowmen behind your Blades. '+LEVELS[level].tip;
+  if(win&&!last)level++;
+  document.getElementById('startBtn').textContent=win&&!last?'Start next level':'Try again';
+  showLevels();
+  document.getElementById('overlay').classList.remove('hidden');
+}
+function showLevels(){
+  const box=document.getElementById('levels');box.innerHTML='';
+  LEVELS.forEach((L,i)=>{
+    const b=document.createElement('button');
+    b.textContent=(i+1)+'. '+L.name+(i<unlocked?'':' (locked)');
+    b.disabled=i>=unlocked;
+    if(i===level)b.classList.add('pick');
+    b.addEventListener('click',()=>{
+      level=i;S.over=null;S.t=0;reset();showLevels();
+      document.getElementById('ovTitle').textContent='Level '+(i+1)+': '+L.name;
+      document.getElementById('ovText').textContent=L.tip;
+      document.getElementById('startBtn').textContent='Start battle';
+    });
+    box.appendChild(b);
+  });
+}
+
+/* ---------- drawing ---------- */
+function drawBackground(){
+  const g=ctx.createLinearGradient(0,0,0,GY);
+  const L=LEVELS[level];
+  g.addColorStop(0,L.sky[0]);g.addColorStop(.55,L.sky[1]);g.addColorStop(1,L.sky[2]);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=level===3?'rgba(235,240,255,.9)':'rgba(255,236,190,.9)';ctx.beginPath();ctx.arc(600,level===3?120:300,level===3?40:70,0,Math.PI*2);ctx.fill();
+  if(level===3){ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<40;i++)ctx.fillRect((i*197)%W,(i*83)%260,2,2)}
+  ctx.fillStyle=L.hills[0];
+  ctx.beginPath();ctx.moveTo(0,GY);
+  for(let x=0;x<=W;x+=60)ctx.lineTo(x,GY-60-Math.sin(x*.01)*30-Math.sin(x*.023)*20);
+  ctx.lineTo(W,GY);ctx.fill();
+  ctx.fillStyle=L.hills[1];
+  ctx.beginPath();ctx.moveTo(0,GY);
+  for(let x=0;x<=W;x+=40)ctx.lineTo(x,GY-25-Math.sin(x*.017+1)*15);
+  ctx.lineTo(W,GY);ctx.fill();
+  ctx.fillStyle=L.ground;ctx.fillRect(0,GY-8,W,H-GY+8);
+  ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(0,GY-8,W,5);
+}
+function drawMine(x){
+  const pts=[[-26,0,14],[0,-6,18],[24,0,13],[-10,6,11],[12,6,12]];
+  for(const[dx,dy,r]of pts){
+    ctx.fillStyle='#b98a1c';ctx.beginPath();ctx.arc(x+dx,GY+dy,r,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#f6c945';ctx.beginPath();ctx.arc(x+dx-3,GY+dy-3,r*.55,Math.PI,0);ctx.fill();
+  }
+  const s=(Math.sin(S.t*4+x)+1)/2;
+  ctx.fillStyle=`rgba(255,255,220,${s})`;ctx.fillRect(x-4,GY-26,3,3);
+}
+function drawCastle(team){
+  const x=TEAM[team].castleX,c=TEAM[team].color;
+  ctx.fillStyle='#2a2230';ctx.fillRect(x-38,GY-170,76,170);
+  for(let i=0;i<4;i++)ctx.fillRect(x-38+i*22,GY-186,14,18);
+  ctx.fillStyle='#3a3042';
+  for(let r=0;r<7;r++)for(let k=0;k<3;k++)ctx.fillRect(x-34+k*24+(r%2)*10,GY-160+r*22,18,3);
+  ctx.fillStyle='#120e16';ctx.beginPath();ctx.arc(x,GY-30,16,Math.PI,0);ctx.fillRect(x-16,GY-30,32,30);ctx.fill();
+  ctx.strokeStyle='#1a1420';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,GY-186);ctx.lineTo(x,GY-236);ctx.stroke();
+  const wave=Math.sin(S.t*5)*4;
+  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,GY-236);
+  ctx.quadraticCurveTo(x+(team?-22:22),GY-230+wave,x+(team?-40:40),GY-226);
+  ctx.lineTo(x,GY-212);ctx.fill();
+  const w=90,p=S.castle[team]/S.castleMax[team];
+  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(x-w/2,GY-258,w,9);
+  ctx.fillStyle=c;ctx.fillRect(x-w/2,GY-258,w*p,9);
+}
+function limb(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function drawStick(u){
+  const T=TYPES[u.type],s=T.size;
+  ctx.save();ctx.translate(u.x,GY+u.y);ctx.scale(u.face*s,s);
+  ctx.strokeStyle='#120d16';ctx.fillStyle='#120d16';ctx.lineWidth=3;ctx.lineCap='round';
+  const sw=u.moving?Math.sin(u.phase)*8:0;
+  limb(0,-22,sw,0);limb(0,-22,-sw,0);
+  limb(0,-22,0,-46);
+  ctx.beginPath();ctx.arc(0,-54,7.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=TEAM[u.team].color;ctx.lineWidth=2.5;limb(-7,-57,7,-57);
+  if(u.type==='brute'){ctx.lineWidth=2;limb(-7,-57,-12,-52)}
+  ctx.strokeStyle='#120d16';ctx.lineWidth=3;
+  const arm=u.moving?Math.sin(u.phase)*6:0;
+  limb(0,-42,-8-arm,-28);
+  if(u.type==='digger'){
+    const a=u.state==='mining'?Math.sin(u.phase)*1.1-0.4:-0.3;
+    const hx=Math.cos(a)*14,hy=-42+Math.sin(a)*14;
+    limb(0,-42,hx,hy);
+    ctx.strokeStyle='#6b4a2a';limb(hx-2,hy+6,hx+4,hy-16);
+    ctx.strokeStyle='#8a8f98';ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.moveTo(hx-6,hy-12);ctx.quadraticCurveTo(hx+4,hy-22,hx+14,hy-12);ctx.stroke();
+    if(u.carry){ctx.fillStyle='#f6c945';ctx.beginPath();ctx.arc(-8,-40,5,0,Math.PI*2);ctx.fill()}
+  }else if(u.type==='blade'){
+    const a=u.swing>0?-0.2+(0.3-u.swing)*6:-0.9;
+    const hx=12,hy=-34;
+    limb(0,-42,hx,hy);
+    ctx.strokeStyle='#c9ced8';ctx.lineWidth=3;
+    limb(hx,hy,hx+Math.cos(a)*24,hy+Math.sin(a)*24);
+  }else if(u.type==='bowman'){
+    limb(0,-42,14,-40);
+    ctx.strokeStyle='#7a4f2a';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(10,-40,14,-1.2,1.2);ctx.stroke();
+    ctx.strokeStyle='#ddd';ctx.lineWidth=1;
+    const pull=u.swing>0?0:4;
+    ctx.beginPath();ctx.moveTo(10+Math.cos(-1.2)*14,-40+Math.sin(-1.2)*14);ctx.lineTo(10-pull,-40);ctx.lineTo(10+Math.cos(1.2)*14,-40+Math.sin(1.2)*14);ctx.stroke();
+  }else if(u.type==='brute'){
+    const a=u.swing>0?-2.2+(0.3-u.swing)*9:-2.0;
+    const hx=Math.cos(a+1.4)*12,hy=-42+Math.sin(a+1.4)*12;
+    limb(0,-42,hx,hy);
+    ctx.strokeStyle='#5a3b22';ctx.lineWidth=6;
+    limb(hx,hy,hx+Math.cos(a)*-26,hy+Math.sin(a)*-26);
+  }
+  ctx.restore();
+  if(u.hp<u.max){
+    const w=26*s,y=GY+u.y-72*s;
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(u.x-w/2,y,w,4);
+    ctx.fillStyle=TEAM[u.team].color;ctx.fillRect(u.x-w/2,y,w*Math.max(0,u.hp/u.max),4);
+  }
+}
+function drawBody(b){
+  ctx.save();ctx.globalAlpha=Math.min(1,b.t);
+  ctx.translate(b.x,GY+b.y);ctx.scale(b.face*b.size,b.size);
+  ctx.strokeStyle='#120d16';ctx.fillStyle='#120d16';ctx.lineWidth=3;ctx.lineCap='round';
+  limb(-24,-2,0,-2);limb(0,-2,10,-8);limb(0,-2,12,0);
+  ctx.beginPath();ctx.arc(-30,-4,7,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawArrow(a){
+  const p=Math.min(1,a.t/a.dur);
+  const x=a.sx+(a.tx-a.sx)*p;
+  const arc=-Math.sin(p*Math.PI)*Math.min(90,Math.abs(a.tx-a.sx)*.25);
+  const y=a.sy+(a.ty-a.sy)*p+arc;
+  const p2=Math.min(1,p+.02);
+  const x2=a.sx+(a.tx-a.sx)*p2,y2=a.sy+(a.ty-a.sy)*p2-Math.sin(p2*Math.PI)*Math.min(90,Math.abs(a.tx-a.sx)*.25);
+  const ang=Math.atan2(y2-y,x2-x);
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.strokeStyle='#1b1420';ctx.lineWidth=2;limb(-10,0,6,0);
+  ctx.restore();
+}
+function drawDragon(u){
+  const y=airY(u),c=TEAM[u.team].color;
+  ctx.save();ctx.translate(u.x,y);ctx.scale(u.face,1);
+  ctx.fillStyle='#1a1320';ctx.strokeStyle='#1a1320';ctx.lineCap='round';
+  // tail
+  ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-18,0);ctx.quadraticCurveTo(-45,-4+Math.sin(u.phase*.7)*6,-62,8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-62,8);ctx.lineTo(-72,2);ctx.lineTo(-68,14);ctx.fill();
+  // wings
+  const flap=Math.sin(u.phase*.9)*22;
+  ctx.fillStyle=c;ctx.globalAlpha=.85;
+  ctx.beginPath();ctx.moveTo(-6,-6);ctx.lineTo(-30,-34-flap);ctx.lineTo(-4,-22-flap*.6);ctx.lineTo(8,-38-flap);ctx.lineTo(10,-6);ctx.fill();
+  ctx.globalAlpha=1;ctx.fillStyle='#1a1320';
+  // body
+  ctx.beginPath();ctx.ellipse(0,0,24,11,0,0,Math.PI*2);ctx.fill();
+  // neck and head
+  ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(16,-4);ctx.quadraticCurveTo(26,-16,34,-10);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(38,-8,10,6,.2,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(33,-13);ctx.lineTo(28,-22);ctx.lineTo(37,-14);ctx.fill();
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(40,-10,1.8,0,Math.PI*2);ctx.fill();
+  // legs
+  ctx.lineWidth=3;ctx.strokeStyle='#1a1320';
+  ctx.beginPath();ctx.moveTo(-8,8);ctx.lineTo(-12,18);ctx.moveTo(8,8);ctx.lineTo(6,18);ctx.stroke();
+  ctx.restore();
+  if(u.hp<u.max){
+    const w=40;
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(u.x-w/2,y-48,w,4);
+    ctx.fillStyle=c;ctx.fillRect(u.x-w/2,y-48,w*Math.max(0,u.hp/u.max),4);
+  }
+}
+function drawFlame(f){
+  const p=Math.min(1,f.t/.3);
+  for(let i=0;i<9;i++){
+    const q=p*(i/8);
+    const x=f.x+(f.tx-f.x)*q,y=f.y+(f.ty-f.y)*q+Math.sin(i*2+f.t*30)*4;
+    ctx.globalAlpha=Math.max(0,1-f.t/.45);
+    ctx.fillStyle=i%2?'#ffb02e':'#ff5a1f';
+    ctx.beginPath();ctx.arc(x,y,4+q*10,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function draw(){
+  drawBackground();
+  drawMine(TEAM[0].mineX);drawMine(TEAM[1].mineX);
+  drawCastle(0);drawCastle(1);
+  S.bodies.forEach(drawBody);
+  const ground=S.units.filter(u=>!TYPES[u.type].flying).sort((a,b)=>a.y-b.y);
+  ground.forEach(drawStick);
+  S.units.filter(u=>TYPES[u.type].flying).forEach(drawDragon);
+  S.arrows.forEach(drawArrow);
+  S.flames.forEach(drawFlame);
+  ctx.font='800 18px Nunito, sans-serif';ctx.textAlign='center';
+  for(const f of S.floats){ctx.globalAlpha=Math.min(1,f.t);ctx.fillStyle=f.color;ctx.fillText(f.txt,f.x,f.y)}
+  ctx.globalAlpha=1;
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='800 15px Nunito, sans-serif';
+  ctx.textAlign='left';ctx.fillText('Your orders: '+S.cmd[0],16,28);
+  ctx.textAlign='center';ctx.fillText('Level '+(level+1)+': '+LEVELS[level].name,W/2,28);
+  ctx.textAlign='right';ctx.fillText('Red army: '+S.cmd[1],W-16,28);
+}
+
+/* ---------- UI ---------- */
+const trainGroup=document.getElementById('trainGroup');
+const btns={};
+for(const k in TYPES){
+  const T=TYPES[k];
+  const b=document.createElement('button');
+  b.innerHTML=`${T.name}<small>${T.cost} gold · key ${T.key}</small><span class="cool"></span>`;
+  b.addEventListener('click',()=>buy(k));
+  trainGroup.appendChild(b);btns[k]=b;
+}
+document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>setCmd(b.dataset.cmd)));
+document.getElementById('startBtn').addEventListener('click',()=>{
+  if(S.over||S.t>0)reset();
+  S.running=true;document.getElementById('overlay').classList.add('hidden');
+});
+document.addEventListener('keydown',e=>{
+  const key=e.key.toLowerCase();
+  for(const k in TYPES)if(TYPES[k].key===key)buy(k);
+  if(key==='a')setCmd('attack');
+  if(key==='d')setCmd('defend');
+  if(key==='h')setCmd('hold');
+});
+function hud(){
+  document.getElementById('gold').textContent='Gold '+Math.floor(S.gold[0]);
+  const p=pop(0);
+  document.getElementById('pop').textContent='Army '+p+'/'+MAXPOP;
+  for(const k in TYPES){
+    const T=TYPES[k];
+    btns[k].disabled=S.gold[0]<T.cost||S.cool[k]>0||p>=MAXPOP;
+    btns[k].querySelector('.cool').style.width=(S.cool[k]/T.cool*100)+'%';
+  }
+}
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;
+  if(S.running&&!S.over)update(dt);
+  draw();hud();
+  requestAnimationFrame(loop);
+}
+level=unlocked-1;
+reset();
+showLevels();
+document.getElementById('ovText').textContent='Diggers bring you gold. Spend it on fighters, then attack when your army is strong. Level '+(level+1)+': '+LEVELS[level].tip;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,713 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Trail.io</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+/* Layout: full-screen canvas board, floating HUD chips at the corners, centered card overlays. Single bright "paper" look by choice. */
+:root{
+  --ink:#1c2333; --muted:#5d6679; --paper:#eef1f6; --panel:rgba(255,255,255,.92);
+  --accent:#2f6fed; --accent-dk:#1d4fb8; --line:#d3d9e4;
+  --display:"Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--body)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.chip{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:0 2px 0 var(--line);font-variant-numeric:tabular-nums;pointer-events:none}
+#score{top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));font-family:var(--display);font-weight:600;font-size:18px;display:flex;gap:14px;align-items:baseline}
+#score small{font-family:var(--body);font-weight:500;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#board{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));min-width:150px;font-size:13px}
+#board h3{margin:0 0 4px;font:600 12px var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+#board ol{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+#board li{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}
+#board li span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+#board li i{width:12px;height:12px;border-radius:3px;display:block}
+#board li.me{font-weight:700}
+#feed{bottom:calc(12px + env(safe-area-inset-bottom,0px));left:calc(12px + env(safe-area-inset-left,0px));background:none;border:none;box-shadow:none;padding:0;display:grid;gap:4px;font-size:13px}
+#feed div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;transition:opacity .6s}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(238,241,246,.55);backdrop-filter:blur(2px)}
+.card{background:#fff;border:2px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:26px 26px 22px;width:min(380px,100%);box-sizing:border-box;display:grid;gap:14px;text-align:center}
+.card h1{margin:0;font:700 44px/1 var(--display);letter-spacing:-.01em;color:var(--ink)}
+.card h1 span{color:var(--mine,var(--accent))}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.swatches button{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0;transition:transform .1s}
+.swatches button:hover{transform:scale(1.08)}
+.swatches button[aria-checked="true"]{box-shadow:0 0 0 3px var(--ink);transform:scale(1.12)}
+.swatches button:focus-visible{outline:3px solid var(--accent-dk);outline-offset:3px}
+.card h2{margin:0;font:700 30px/1.1 var(--display)}
+.card p{margin:0;color:var(--muted);line-height:1.45;text-wrap:balance}
+.card input{font:600 18px var(--display);padding:10px 12px;border:2px solid var(--line);border-radius:10px;text-align:center;color:var(--ink);background:#fff}
+.card input:focus{outline:none;border-color:var(--accent)}
+.btn{font:700 20px var(--display);color:#fff;background:var(--accent);border:2px solid var(--ink);border-radius:12px;padding:10px;box-shadow:0 4px 0 var(--ink);cursor:pointer;transition:transform .08s, box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink);font-size:17px;padding:8px}
+.btn:focus-visible{outline:3px solid var(--accent-dk);outline-offset:3px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-variant-numeric:tabular-nums}
+.stats b{display:block;font:700 22px var(--display)}
+.stats span{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.keys{font-size:13px}
+kbd{font:600 12px var(--body);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:#f7f8fb;color:var(--ink)}
+@media (max-width:520px){#board{min-width:120px;font-size:12px}#score{font-size:16px}.card h1{font-size:38px}}
+</style>
+
+<canvas id="c"></canvas>
+<div id="score" class="chip" hidden><span id="pct">0.0%</span><small>team land</small><span id="kills">0</span><small>cuts</small><span id="time">0:00</span><small>time</small></div>
+<div id="board" class="chip"><h3>Teams</h3><ol id="lb"></ol></div>
+<div id="feed" class="chip"></div>
+
+<div id="start" class="overlay">
+  <div class="card">
+    <h1>Trail<span>.io</span></h1>
+    <p>Teams of two. You and a teammate share one color of land. Loop out and back to claim more, cross a rival's trail to knock them out, and protect each other's trails. Take every last bit of land to win.</p>
+    <input id="name" maxlength="12" placeholder="Your name" autocomplete="off">
+    <div class="swatches" id="colors" role="radiogroup" aria-label="Your team color"></div>
+    <button class="btn" id="play">Play</button>
+    <button class="btn ghost" id="newgame" hidden>New game</button>
+    <p class="keys">Point your mouse where you want to go · or use <kbd>WASD</kbd> / arrow keys · drag to steer on a phone · <kbd>Esc</kbd> to pause and change your name or color</p>
+  </div>
+</div>
+<div id="over" class="overlay" hidden>
+  <div class="card">
+    <h2 id="overTitle">Cut off!</h2>
+    <p id="overWhy">Your trail got crossed.</p>
+    <div class="stats">
+      <div><b id="sBest">0%</b><span>Team peak</span></div>
+      <div><b id="sKills">0</b><span>Cuts</span></div>
+      <div><b id="sRecord">0%</b><span>Land record</span></div>
+      <div><b id="sTime">0:00</b><span>This game</span></div>
+      <div><b id="sLongest">–</b><span>Longest game</span></div>
+      <div><b id="sFastest">–</b><span>Fastest win</span></div>
+    </div>
+    <button class="btn" id="again">Play again</button>
+  </div>
+</div>
+
+<script>
+/* World is a fine grid (300x300) used for land and collisions; players move freely at any angle on top of it. */
+const GW = 300, GH = 300, TICK = 1000 / 120; // 120 game steps a second = everyone moves (and turns) twice as fast
+const SPEED = 13 / 60, TURN = 0.12, BOT_TURN = 0.09, GRACE = 22;
+const PALETTE = ['#2f6fed','#ef4b5f','#18a974','#ff6fb5','#f5a524','#9b5de5','#00b4d8','#e8c31a'];
+const COLOR_NAMES = ['Blue','Red','Green','Pink','Orange','Purple','Teal','Yellow'];
+let teamColors = PALETTE.slice(0, 5), myColor = 0;
+try { myColor = Math.min(PALETTE.length - 1, +localStorage.getItem('tt-color') || 0); } catch (e) {}
+const NTEAMS = 5;
+const BOT_NAMES = ['Ava','Bolt','Pip','Juno','Moss','Rex','Kiwi','Zed','Nova','Taco','Orbit','Fig','Dash','Echo','Luna','Sprout'];
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const landC = document.createElement('canvas'), shadeC = document.createElement('canvas');
+landC.width = shadeC.width = GW; landC.height = shadeC.height = GH;
+const lctx = landC.getContext('2d'), sctx = shadeC.getContext('2d');
+const limg = lctx.createImageData(GW, GH), simg = sctx.createImageData(GW, GH);
+
+function shade(hex, w) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const f = c => Math.round(w >= 0 ? c + (255 - c) * w : c * (1 + w));
+  return [f(r), f(g), f(b)];
+}
+const rgb = a => `rgb(${a[0]},${a[1]},${a[2]})`;
+const wrap = d => Math.atan2(Math.sin(d), Math.cos(d));
+
+let teams = [];
+let owner, trail, trailT, trailD, players, me, ticks = 0, particles = [], landDirty = true;
+let gameOn = false, dw = 0, dh = 0, dpr = 1;
+let record = 0; try { record = +localStorage.getItem('tt-record') || 0; } catch (e) {}
+try { document.getElementById('name').value = localStorage.getItem('tt-name') || ''; } catch (e) {}
+
+function makeTeam(id) {
+  const color = teamColors[id];
+  return { id, color, landA: shade(color, .2), edgeA: shade(color, -.3), count: 0, peak: 0 };
+}
+function makePlayer(id, name, team, bot) {
+  const color = teamColors[team];
+  return { id, name, bot, team, color, landA: shade(color, .2), edgeA: shade(color, -.3),
+    edge: rgb(shade(color, -.3)), trailC: `rgba(${shade(color, id % 2 ? .35 : .05).join(',')},.6)`, head: rgb(shade(color, id % 2 ? .18 : -.12)),
+    x: 0, y: 0, px: 0, py: 0, a: 0, ta: 0, dist: 0, alive: false, trailCells: [], path: [], kills: 0, count: 0, peak: 0,
+    plan: [], planLeft: 0, mode: 'plan', greed: 100, hunter: Math.random() < .6, home: null, respawnAt: 0 };
+}
+
+function newWorld(withMe) {
+  owner = new Int16Array(GW * GH).fill(-1);
+  trail = new Int16Array(GW * GH).fill(-1);
+  trailT = new Int32Array(GW * GH);
+  trailD = new Float32Array(GW * GH);
+  players = []; particles = []; ticks = 0; landDirty = true;
+  const rest = PALETTE.map((_, i) => i).filter(i => i !== myColor).sort(() => Math.random() - .5);
+  teamColors = [PALETTE[withMe ? myColor : rest.pop()], ...rest.slice(0, NTEAMS - 1).map(i => PALETTE[i])];
+  teams = Array.from({ length: NTEAMS }, (_, i) => makeTeam(i));
+  const names = BOT_NAMES.slice().sort(() => Math.random() - .5);
+  if (withMe) {
+    me = makePlayer(0, document.getElementById('name').value.trim() || 'You', 0, false); players.push(me);
+    if (me.name.toLowerCase() === 'speed') { me.speedMul = 3; setTimeout(() => feed('Speed mode: you and your teammate move 3x as fast!'), 300); }
+    if (me.name.toLowerCase() === 'bod') { me.invincible = true; setTimeout(() => feed('Bod mode: you are invincible!'), 300); }
+  }
+  else me = null;
+  while (players.length < NTEAMS * 2) players.push(makePlayer(players.length, names[players.length], players.length >> 1, true));
+  if (me && me.speedMul) players[1].speedMul = me.speedMul;
+  players.forEach(spawn);
+}
+
+const mate = p => players[p.id ^ 1];
+function teamAlive(team) { return players.some(o => o.team === team && o.alive); }
+function spawnOnTeam(p) {
+  const m = mate(p);
+  if (!m || !m.alive) return false;
+  for (let t = 0; t < 3000; t++) {
+    const r = t < 1500 ? 12 : 150;
+    const x = (m.x + (Math.random() * 2 - 1) * r) | 0, y = (m.y + (Math.random() * 2 - 1) * r) | 0;
+    if (x < 4 || y < 4 || x >= GW - 4 || y >= GH - 4) continue;
+    if (owner[y * GW + x] !== p.team || Math.hypot(x - m.x, y - m.y) < 3) continue;
+    const a = Math.random() * Math.PI * 2;
+    Object.assign(p, { x: x + .5, y: y + .5, px: x + .5, py: y + .5, a, ta: a, alive: true, trailCells: [], path: [], plan: [], planLeft: 0, mode: 'plan', home: null });
+    return true;
+  }
+  return false;
+}
+function spawn(p) {
+  if (spawnOnTeam(p)) return true;
+  let sx = 0, sy = 0, ok = false;
+  for (let t = 0; t < 600 && !ok; t++) {
+    sx = 20 + Math.random() * (GW - 40) | 0; sy = 20 + Math.random() * (GH - 40) | 0; ok = true;
+    for (let y = sy - 10; y <= sy + 10 && ok; y++) for (let x = sx - 10; x <= sx + 10; x++) {
+      const i = y * GW + x; if (owner[i] >= 0 || trail[i] >= 0) { ok = false; break; }
+    }
+    if (ok) for (const o of players) if (o !== p && o.alive && Math.hypot(o.x - sx, o.y - sy) < 30) ok = false;
+  }
+  if (!ok) return false; // no empty space left: wait and try again later
+  for (let y = sy - 8; y <= sy + 8; y++) for (let x = sx - 8; x <= sx + 8; x++) {
+    if ((x - sx) ** 2 + (y - sy) ** 2 > 58) continue;
+    const i = y * GW + x; if (trail[i] < 0) owner[i] = p.team;
+  }
+  const a = Math.random() * Math.PI * 2;
+  Object.assign(p, { x: sx + .5, y: sy + .5, px: sx + .5, py: sy + .5, a, ta: a, alive: true, trailCells: [], path: [], plan: [], planLeft: 0, mode: 'plan', home: null });
+  if (p.bot) p.greed = 60 + Math.random() * 180 | 0;
+  landDirty = true;
+  return true;
+}
+
+function kill(v, killer, why) {
+  if (!v.alive) return;
+  v.alive = false;
+  for (const c of v.trailCells) if (trail[c] === v.id) trail[c] = -1;
+  v.trailCells = []; v.path = [];
+  let taken = 0;
+  const wiped = !teamAlive(v.team);
+  if (wiped) {
+    const heir = killer && killer.team !== v.team && killer.alive ? killer : null;
+    for (let i = 0; i < owner.length; i++) if (owner[i] === v.team) { owner[i] = heir ? heir.team : -1; taken++; }
+    if (!(me && v.team === me.team)) teams[v.team].peak = 0;
+  }
+  landDirty = true; recount();
+  for (let k = 0; k < 18; k++) particles.push({ x: v.x, y: v.y, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, life: 1, c: v.head });
+  if (killer && killer !== v) killer.kills++;
+  if (me) {
+    if (v === me) feed(killer && killer !== v ? `${killer.name} cut you off` : why === 'wall' ? 'You hit the wall' : 'You crossed your own trail');
+    else if (v.team === me.team) feed(`Your teammate ${v.name} got cut off`);
+    else if (killer && killer.team === me.team) feed(`${killer === me ? 'You' : killer.name} cut off ${v.name}` + (wiped ? ` and took ${pctOf(taken).toFixed(1)}% land` : ''));
+  }
+  const why2 = killer && killer !== v ? `${killer.name} crossed your trail.` : why === 'wall' ? 'You ran into the edge of the map.' : why === 'eaten' ? 'Your land got swallowed.' : 'You ran into your own trail.';
+  if (me && v.team === me.team && wiped && gameOn && !me.speedMul && (endTick = ticks, true)) setTimeout(gameOver, 800, v === me ? why2 : `Your teammate went down too. ${why2}`);
+  else if (v === me) {
+    if (gameOn) {
+      const secs = me.speedMul ? 2 : 3;
+      me.respawnAt = performance.now() + secs * 1000;
+      feed(mate(me).alive ? `Back in ${secs} seconds — ${mate(me).name} is holding your turf` : `Back in ${secs} seconds`);
+    }
+  }
+  else v.respawnAt = performance.now() + 2500 + Math.random() * 2000;
+}
+
+function capture(p) {
+  for (const c of p.trailCells) { if (trail[c] === p.id) trail[c] = -1; owner[c] = p.team; }
+  p.trailCells = []; p.path = []; p.plan = [];
+  let x0 = GW, y0 = GH, x1 = -1, y1 = -1;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (owner[y * GW + x] === p.team) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  x0--; y0--; x1++; y1++;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, seen = new Uint8Array(bw * bh), q = [];
+  const pass = (x, y) => x < 0 || y < 0 || x >= GW || y >= GH || owner[y * GW + x] !== p.team;
+  const seed = (lx, ly) => { const k = ly * bw + lx; if (!seen[k] && pass(lx + x0, ly + y0)) { seen[k] = 1; q.push(k); } };
+  for (let x = 0; x < bw; x++) { seed(x, 0); seed(x, bh - 1); }
+  for (let y = 0; y < bh; y++) { seed(0, y); seed(bw - 1, y); }
+  while (q.length) {
+    const k = q.pop(), lx = k % bw, ly = k / bw | 0;
+    if (lx > 0) seed(lx - 1, ly); if (lx < bw - 1) seed(lx + 1, ly);
+    if (ly > 0) seed(lx, ly - 1); if (ly < bh - 1) seed(lx, ly + 1);
+  }
+  for (let ly = 0; ly < bh; ly++) for (let lx = 0; lx < bw; lx++) {
+    const x = lx + x0, y = ly + y0;
+    if (x < 0 || y < 0 || x >= GW || y >= GH || seen[ly * bw + lx]) continue;
+    owner[y * GW + x] = p.team;
+  }
+  landDirty = true; recount();
+  for (const o of players) if (o.team !== p.team && o.alive && !o.invincible && teams[o.team].count === 0) kill(o, p, 'eaten');
+}
+
+function recount() {
+  for (const t of teams) t.count = 0;
+  for (let i = 0; i < owner.length; i++) if (owner[i] >= 0) teams[owner[i]].count++;
+  for (const t of teams) t.peak = Math.max(t.peak, t.count);
+  if (gameOn && me && teams[me.team].count >= GW * GH * WIN_PCT / 100) winGame();
+}
+const WIN_PCT = 100;
+let frozen = false;
+function winGame() {
+  gameOn = false; frozen = true;
+  const pct = pctOf(teams[me.team].count);
+  if (pct > record) { record = pct; try { localStorage.setItem('tt-record', record.toFixed(2)); } catch (e) {} }
+  $('overTitle').textContent = 'You win!';
+  $('overWhy').textContent = `You and ${mate(me).name} took over the whole map.`;
+  $('sBest').textContent = pct.toFixed(1) + '%'; $('sKills').textContent = me.kills; $('sRecord').textContent = record.toFixed(1) + '%';
+  showTimes(ticks / 120, true);
+  if (fastest === ticks / 120) $('overWhy').textContent += ' New fastest win!';
+  setTimeout(() => { $('over').hidden = false; $('again').focus(); }, 600);
+}
+
+function layTrail(p) {
+  for (let cy = Math.floor(p.y - .6); cy <= Math.floor(p.y + .6); cy++)
+    for (let cx = Math.floor(p.x - .6); cx <= Math.floor(p.x + .6); cx++) {
+      if (cx < 0 || cy < 0 || cx >= GW || cy >= GH) continue;
+      const i = cy * GW + cx;
+      if (owner[i] === p.team || trail[i] >= 0) continue;
+      trail[i] = p.id; trailT[i] = ticks; trailD[i] = p.dist; p.trailCells.push(i);
+    }
+  const l = p.path[p.path.length - 1];
+  if (!l || Math.hypot(l.x - p.x, l.y - p.y) > .5) p.path.push({ x: p.x, y: p.y });
+}
+
+/* ---------- bots ---------- */
+const cellAt = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH) ? -1 : (y | 0) * GW + (x | 0);
+function nearestOwn(p) {
+  let best = 1e9, bx = p.x, by = p.y;
+  for (let y = 0; y < GH; y += 2) for (let x = 0; x < GW; x += 2) if (owner[y * GW + x] === p.team) {
+    const d = (x - p.x) ** 2 + (y - p.y) ** 2; if (d < best) { best = d; bx = x + .5; by = y + .5; }
+  }
+  return { x: bx, y: by };
+}
+// find a real path home that goes around the bot's own trail, and return a point a few steps along it
+function homeWaypoint(p) {
+  const R = 70, sx = p.x | 0, sy = p.y | 0;
+  const x0 = Math.max(0, sx - R), y0 = Math.max(0, sy - R), x1 = Math.min(GW - 1, sx + R), y1 = Math.min(GH - 1, sy + R);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, prev = new Int32Array(w * h).fill(-1), q = new Int32Array(w * h);
+  const start = (sy - y0) * w + (sx - x0); prev[start] = start; let qh = 0, qt = 0; q[qt++] = start;
+  while (qh < qt) {
+    const k = q[qh++], lx = k % w, ly = k / w | 0;
+    if (k !== start && owner[(ly + y0) * GW + lx + x0] === p.team) {
+      const steps = []; for (let c = k; c !== start; c = prev[c]) steps.push(c);
+      const pick = steps[Math.max(0, steps.length - Math.round(5 * (p.speedMul || 1)))];
+      return { x: pick % w + x0 + .5, y: (pick / w | 0) + y0 + .5, path: true };
+    }
+    for (let d = 0; d < 4; d++) {
+      const nx = lx + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = ly + (d === 2 ? 1 : d === 3 ? -1 : 0);
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const nk = ny * w + nx; if (prev[nk] !== -1) continue;
+      const gi = (ny + y0) * GW + nx + x0;
+      if (trail[gi] === p.id && p.dist - trailD[gi] > 2.5) continue;
+      prev[nk] = k; q[qt++] = nk;
+    }
+  }
+  return null;
+}
+function nearestFree(p) {
+  let best = 1e9, pt = null;
+  // skip thin strips along the walls: aiming at them just bounces the bot off the edge
+  const x0 = Math.max(8, (p.x | 0) - 60), x1 = Math.min(GW - 9, (p.x | 0) + 60), y0 = Math.max(8, (p.y | 0) - 60), y1 = Math.min(GH - 9, (p.y | 0) + 60);
+  for (let y = y0; y <= y1; y += 3) for (let x = x0; x <= x1; x += 3) if (owner[y * GW + x] !== p.team) {
+    const d = (x - p.x) ** 2 + (y - p.y) ** 2; if (d < best) { best = d; pt = { x: x + .5, y: y + .5 }; }
+  }
+  return pt;
+}
+function blocked(p, ang, dist) {
+  for (let s = 1.5; s <= dist; s += 1) {
+    const x = p.x + Math.cos(ang) * s, y = p.y + Math.sin(ang) * s;
+    if (x < 2 || y < 2 || x > GW - 2 || y > GH - 2) return true;
+    const i = cellAt(x, y); if (trail[i] === p.id && p.dist - trailD[i] > 2.5) return true;
+  }
+  return false;
+}
+function botThink(p) {
+  // stuck check: every 1.5 s, if the bot has barely gone anywhere (circling a target), break out in a fresh direction
+  if (ticks % 90 === p.id % 90) {
+    const moved = p.chk ? Math.hypot(p.x - p.chk.x, p.y - p.chk.y) : 99;
+    p.chk = { x: p.x, y: p.y };
+    if (moved < 8 * (p.speedMul || 1)) {
+      p.huntTarget = null; p.plan = []; p.home = null; p.stuck = (p.stuck || 0) + 1;
+      p.unstick = ticks + 45;
+      const goal = p.trailCells.length ? (homeWaypoint(p) || nearestOwn(p)) : { x: GW / 2, y: GH / 2 };
+      p.forceA = Math.atan2(goal.y - p.y, goal.x - p.x) + (Math.random() - .5) * (p.trailCells.length ? 0.8 : 2.4);
+    } else p.stuck = 0;
+  }
+  const inside = owner[cellAt(p.x, p.y)] === p.team;
+  if (inside && !p.trailCells.length && (p.mode !== 'plan' || !p.plan.length)) {
+    const ex = nearestFree(p);
+    const a0 = ex ? Math.atan2(ex.y - p.y, ex.x - p.x) + (Math.random() - .5) * 1.4 : Math.random() * Math.PI * 2, turn = Math.random() < .5 ? 1 : -1, out = 50 + Math.random() * 110;
+    p.plan = [{ a: a0, t: out }, { a: a0 + turn * Math.PI / 2, t: 30 + Math.random() * 100 }, { a: a0 + Math.PI, t: out * .7 }];
+    p.mode = 'plan'; p.planLeft = p.plan[0].t;
+  }
+  if (p.trailCells.length) {
+    if (p.trailCells.length > p.greed * (p.speedMul ? 1.5 : 1)) p.mode = 'home';
+    for (const o of players) if (o.team !== p.team && o.alive && Math.hypot(o.x - p.x, o.y - p.y) < 16) p.mode = 'home';
+    // near the edge with a trail out: head home instead of sliding along the wall where it's easy to get cut
+    const edge = 6 * (p.speedMul || 1);
+    if (p.x < edge || p.y < edge || p.x > GW - edge || p.y > GH - edge) p.mode = 'home';
+  }
+  let target = null;
+  if (p.hunter && p.mode !== 'home' && ticks % 6 === p.id % 6) {
+    let bd = 1e9;
+    for (let y = Math.max(0, (p.y | 0) - 14); y <= Math.min(GH - 1, (p.y | 0) + 14); y += 2)
+      for (let x = Math.max(0, (p.x | 0) - 14); x <= Math.min(GW - 1, (p.x | 0) + 14); x += 2) {
+        const t = trail[y * GW + x]; if (t < 0 || players[t].team === p.team) continue;
+        const d = (x - p.x) ** 2 + (y - p.y) ** 2;
+        // a target right beside or behind the bot can't be reached by turning: it would just circle it
+        if (d < 36 && Math.abs(wrap(Math.atan2(y - p.y, x - p.x) - p.a)) > 0.9) continue;
+        if (d < bd) { bd = d; target = { x: x + .5, y: y + .5 }; }
+      }
+    p.huntTarget = target;
+  }
+  if (p.mode !== 'home' && p.huntTarget) target = p.huntTarget;
+  if (target) p.ta = Math.atan2(target.y - p.y, target.x - p.x);
+  else if (p.mode === 'plan' && p.plan.length) {
+    p.ta = p.plan[0].a;
+    if (!inside) p.planLeft--; // only count time spent out in the open
+    if (p.planLeft <= 0) { p.plan.shift(); if (p.plan.length) p.planLeft = p.plan[0].t; }
+  } else {
+    p.mode = 'home';
+    if (!p.home || ticks % 10 === p.id % 10) p.home = homeWaypoint(p) || nearestOwn(p);
+    p.ta = Math.atan2(p.home.y - p.y, p.home.x - p.x);
+  }
+  if (p.unstick > ticks) p.ta = p.forceA;
+  const look = (p.mode === 'home' && p.home && p.home.path ? 4 : 9) * (p.speedMul || 1);
+  if (blocked(p, p.ta, look)) {
+    for (const off of [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5]) {
+      if (!blocked(p, p.ta + off, look)) { p.ta += off; break; }
+    }
+  }
+}
+
+/* ---------- player input ---------- */
+let mouse = null, steer = 'mouse', keys = new Set(), stick = null;
+function playerThink(p) {
+  if (steer === 'keys') {
+    let vx = 0, vy = 0;
+    if (keys.has(0)) vy--; if (keys.has(2)) vy++; if (keys.has(3)) vx--; if (keys.has(1)) vx++;
+    if (vx || vy) p.ta = Math.atan2(vy, vx);
+  } else if (steer === 'touch' && stick && stick.on) {
+    const dx = stick.x - stick.ox, dy = stick.y - stick.oy;
+    if (Math.hypot(dx, dy) > 10) p.ta = Math.atan2(dy, dx);
+  } else if (mouse) {
+    const dx = mouse.x - dw / 2, dy = mouse.y - dh / 2;
+    if (Math.hypot(dx, dy) > 12) p.ta = Math.atan2(dy, dx);
+  }
+}
+
+/* ---------- simulation ---------- */
+function tick() {
+  ticks++;
+  for (const p of players) {
+    if (!p.alive) continue;
+    if (p.bot) botThink(p); else playerThink(p);
+    const mul = p.speedMul || 1;
+    const tr = (p.bot ? BOT_TURN : TURN) * (mul > 1 ? 2 : 1), d = wrap(p.ta - p.a);
+    p.a += Math.max(-tr, Math.min(tr, d));
+    p.px = p.x; p.py = p.y;
+    p.x += Math.cos(p.a) * SPEED * mul; p.y += Math.sin(p.a) * SPEED * mul;
+  }
+  for (const p of players) if (p.alive) {
+    p.x = Math.max(.3, Math.min(GW - .3, p.x)); p.y = Math.max(.3, Math.min(GH - .3, p.y));
+    p.dist += Math.hypot(p.x - p.px, p.y - p.py); // real distance moved (0 when pushing into a wall)
+  }
+  const alive = players.filter(p => p.alive);
+  for (let a = 0; a < alive.length; a++) for (let b = a + 1; b < alive.length; b++) {
+    const A = alive[a], B = alive[b];
+    if (A.team === B.team || !A.alive || !B.alive || Math.hypot(A.x - B.x, A.y - B.y) > 1.6) continue;
+    const ai = owner[cellAt(A.x, A.y)] === A.team, bi = owner[cellAt(B.x, B.y)] === B.team;
+    if (A.invincible || B.invincible) { if (!A.invincible) kill(A, B); if (!B.invincible) kill(B, A); continue; } // invincible side always wins a head-on
+    if (ai && !bi) kill(B, A); else if (bi && !ai) kill(A, B); else { kill(A, B); kill(B, A); }
+  }
+  for (const p of players) {
+    if (!p.alive) continue;
+    const i = cellAt(p.x, p.y), t = trail[i];
+    if (t < 0) continue;
+    // own trail only hurts if you've actually travelled away and come back, and never inside your own land
+    // in speed mode you can pass right through your own trail
+    if (t === p.id) { if (!p.speedMul && !p.invincible && owner[i] !== p.team && p.dist - trailD[i] > 4.5) kill(p, null, 'self'); }
+    else if (players[t].team !== p.team && players[t].alive && !players[t].invincible) kill(players[t], p, 'cut'); // name "bod": your trail can't be cut
+  }
+  for (const p of players) {
+    if (!p.alive) continue;
+    if (owner[cellAt(p.x, p.y)] === p.team) { if (p.trailCells.length) capture(p); }
+    else layTrail(p);
+  }
+  if (ticks % 15 === 0) { recount(); hud(); }
+}
+
+/* ---------- HUD ---------- */
+const $ = id => document.getElementById(id);
+function pctOf(n) { return n / (GW * GH) * 100; }
+function hud() {
+  if (me) { $('pct').textContent = pctOf(teams[me.team].count).toFixed(1) + '%'; $('kills').textContent = me.kills; $('time').textContent = fmtTime(ticks / 120); }
+  const rows = teams.filter(t => t.count > 0 || teamAlive(t.id)).sort((a, b) => b.count - a.count);
+  $('lb').innerHTML = rows.map(t => {
+    const names = players.filter(p => p.team === t.id).map(p => p.name).join(' & ');
+    return `<li class="${me && t.id === me.team ? 'me' : ''}"><i style="background:${rgb(t.landA)}"></i><span>${esc(names)}</span><span>${pctOf(t.count).toFixed(1)}%</span></li>`;
+  }).join('');
+}
+// game time only counts while playing (not while paused)
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let endTick = 0, longest = 0, fastest = 0;
+try { longest = +localStorage.getItem('tt-longest') || 0; fastest = +localStorage.getItem('tt-fastest') || 0; } catch (e) {}
+function showTimes(secs, won) {
+  if (secs > longest) { longest = secs; try { localStorage.setItem('tt-longest', secs); } catch (e) {} }
+  if (won && (!fastest || secs < fastest)) { fastest = secs; try { localStorage.setItem('tt-fastest', secs); } catch (e) {} }
+  $('sTime').textContent = fmtTime(secs);
+  $('sLongest').textContent = longest ? fmtTime(longest) : '–';
+  $('sFastest').textContent = fastest ? fmtTime(fastest) : '–';
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function feed(msg) {
+  const el = document.createElement('div'); el.textContent = msg; $('feed').appendChild(el);
+  while ($('feed').children.length > 3) $('feed').firstChild.remove();
+  setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 700); }, 2600);
+}
+function rebuildLand() {
+  const L = limg.data, S = simg.data;
+  for (let i = 0; i < owner.length; i++) {
+    const o = owner[i], k = i * 4;
+    if (o < 0) { L[k + 3] = 0; S[k + 3] = 0; continue; }
+    const a = teams[o].landA, e = teams[o].edgeA;
+    L[k] = a[0]; L[k + 1] = a[1]; L[k + 2] = a[2]; L[k + 3] = 255;
+    S[k] = e[0]; S[k + 1] = e[1]; S[k + 2] = e[2]; S[k + 3] = 255;
+  }
+  lctx.putImageData(limg, 0, 0); sctx.putImageData(simg, 0, 0); landDirty = false;
+}
+
+/* ---------- crisp land: upscale 4x, then cut a sharp edge along the smooth outline ---------- */
+const HS = 4, hiL = document.createElement('canvas'), hiS = document.createElement('canvas');
+hiL.width = hiS.width = GW * HS; hiL.height = hiS.height = GH * HS;
+const hlctx = hiL.getContext('2d', { willReadFrequently: true }), hsctx = hiS.getContext('2d');
+const hsimg = hsctx.createImageData(GW * HS, GH * HS);
+let lastHi = 0;
+function rebuildHi() {
+  hlctx.clearRect(0, 0, GW * HS, GH * HS); hlctx.imageSmoothingEnabled = true;
+  hlctx.filter = `blur(${HS * 1.1}px)`;
+  hlctx.drawImage(landC, 0, 0, GW * HS, GH * HS);
+  hlctx.filter = 'none';
+  const img = hlctx.getImageData(0, 0, GW * HS, GH * HS), d = img.data, s = hsimg.data;
+  // color each pixel by the team that owns that cell, so borders between teams stay sharp
+  const ownerAt = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH) ? -1 : owner[y * GW + x];
+  for (let py = 0, k = 0; py < GH * HS; py++) {
+    const cy = py / HS | 0, fy = (py % HS) < HS / 2 ? -1 : 1;
+    for (let px = 0; px < GW * HS; px++, k += 4) {
+      if (d[k + 3] < 128) { d[k + 3] = 0; s[k + 3] = 0; continue; }
+      const cx = px / HS | 0;
+      let o = owner[cy * GW + cx];
+      if (o < 0) {
+        const fx = (px % HS) < HS / 2 ? -1 : 1;
+        o = ownerAt(cx + fx, cy); if (o < 0) o = ownerAt(cx, cy + fy); if (o < 0) o = ownerAt(cx + fx, cy + fy);
+        if (o < 0) { d[k + 3] = 0; s[k + 3] = 0; continue; }
+      }
+      const a = teams[o].landA;
+      d[k] = a[0]; d[k + 1] = a[1]; d[k + 2] = a[2]; d[k + 3] = 255;
+      s[k] = a[0] * .62; s[k + 1] = a[1] * .62; s[k + 2] = a[2] * .62; s[k + 3] = 255;
+    }
+  }
+  hlctx.putImageData(img, 0, 0); hsctx.putImageData(hsimg, 0, 0);
+}
+
+/* ---------- rendering ---------- */
+function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); dw = innerWidth; dh = innerHeight; cv.width = dw * dpr; cv.height = dh * dpr; }
+addEventListener('resize', resize); resize();
+
+function render(t) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#cfd6e2'; ctx.fillRect(0, 0, dw, dh);
+  const cs = Math.max(4.5, Math.min(9, Math.min(dw, dh) / 95));
+  let cx = GW / 2, cy = GH / 2;
+  const focus = me ? (me.alive || !mate(me).alive ? me : mate(me)) : players.find(p => p.alive);
+  if (focus) { const k = focus.alive ? t : 1; cx = focus.px + (focus.x - focus.px) * k; cy = focus.py + (focus.y - focus.py) * k; }
+  const ox = dw / 2 - cx * cs, oy = dh / 2 - cy * cs;
+  // board + soft checker tiles
+  ctx.fillStyle = '#9aa5b8'; ctx.fillRect(ox - 8, oy - 8, GW * cs + 16, GH * cs + 16);
+  ctx.fillStyle = '#f7f8fb'; ctx.fillRect(ox, oy, GW * cs, GH * cs);
+  ctx.fillStyle = '#eef1f6';
+  const T = 10, tx0 = Math.max(0, Math.floor(-ox / cs / T)), tx1 = Math.min(GW / T - 1, Math.ceil((dw - ox) / cs / T));
+  const ty0 = Math.max(0, Math.floor(-oy / cs / T)), ty1 = Math.min(GH / T - 1, Math.ceil((dh - oy) / cs / T));
+  for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) if ((x + y) & 1) ctx.fillRect(ox + x * T * cs, oy + y * T * cs, T * cs, T * cs);
+  // land (smoothed upscale gives rounded edges)
+  if (landDirty && performance.now() - lastHi > 120) { rebuildLand(); rebuildHi(); lastHi = performance.now(); }
+  const sx0 = Math.max(0, Math.floor(-ox / cs) - 2), sy0 = Math.max(0, Math.floor(-oy / cs) - 2);
+  const sx1 = Math.min(GW, Math.ceil((dw - ox) / cs) + 2), sy1 = Math.min(GH, Math.ceil((dh - oy) / cs) + 2);
+  if (sx1 > sx0 && sy1 > sy0) {
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const w = sx1 - sx0, h = sy1 - sy0;
+    ctx.drawImage(hiS, sx0 * HS, sy0 * HS, w * HS, h * HS, ox + sx0 * cs, oy + sy0 * cs + cs * .9, w * cs, h * cs);
+    ctx.drawImage(hiL, sx0 * HS, sy0 * HS, w * HS, h * HS, ox + sx0 * cs, oy + sy0 * cs, w * cs, h * cs);
+  }
+  // trails
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = cs * 1.4;
+  for (const p of players) {
+    if (!p.alive || !p.path.length) continue;
+    ctx.strokeStyle = p.trailC; ctx.beginPath();
+    ctx.moveTo(ox + p.path[0].x * cs, oy + p.path[0].y * cs);
+    for (let i = 1; i < p.path.length; i++) ctx.lineTo(ox + p.path[i].x * cs, oy + p.path[i].y * cs);
+    ctx.lineTo(ox + (p.px + (p.x - p.px) * t) * cs, oy + (p.py + (p.y - p.py) * t) * cs);
+    ctx.stroke();
+  }
+  // heads
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.font = `600 ${Math.max(12, cs * 2)}px Fredoka, system-ui, sans-serif`;
+  const R = cs * 1.7;
+  for (const p of players) {
+    if (!p.alive) continue;
+    const hx = ox + (p.px + (p.x - p.px) * t) * cs, hy = oy + (p.py + (p.y - p.py) * t) * cs;
+    if (hx < -50 || hy < -50 || hx > dw + 50 || hy > dh + 50) continue;
+    ctx.fillStyle = p.edge; ctx.beginPath(); ctx.arc(hx, hy + R * .3, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.head; ctx.beginPath(); ctx.arc(hx, hy, R, 0, Math.PI * 2); ctx.fill();
+    if (me && p.team === me.team) { ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, cs * .35); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath();
+    ctx.arc(hx + Math.cos(p.a) * R * .45, hy + Math.sin(p.a) * R * .45, R * .28, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = me && p.team === me.team ? p.edge : '#1c2333'; ctx.fillText(p.name, hx, hy - R * 1.25);
+  }
+  // particles
+  for (const q of particles) {
+    q.x += q.vx; q.y += q.vy; q.life -= .03;
+    ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.c;
+    ctx.beginPath(); ctx.arc(ox + q.x * cs, oy + q.y * cs, cs * .9, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1; particles = particles.filter(q => q.life > 0);
+  // touch stick
+  if (stick && stick.on) {
+    ctx.strokeStyle = 'rgba(28,35,51,.25)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(stick.ox, stick.oy, 40, 0, Math.PI * 2); ctx.stroke();
+    const dx = stick.x - stick.ox, dy = stick.y - stick.oy, l = Math.min(40, Math.hypot(dx, dy)), an = Math.atan2(dy, dx);
+    ctx.fillStyle = 'rgba(28,35,51,.3)'; ctx.beginPath(); ctx.arc(stick.ox + Math.cos(an) * l, stick.oy + Math.sin(an) * l, 16, 0, Math.PI * 2); ctx.fill();
+  }
+  // minimap
+  const ms = Math.min(150, Math.max(96, dw * .16)), mx = dw - ms - 12, my = dh - ms - 12;
+  ctx.fillStyle = 'rgba(28,35,51,.85)'; ctx.fillRect(mx - 3, my - 3, ms + 6, ms + 6);
+  ctx.fillStyle = '#f7f8fb'; ctx.fillRect(mx, my, ms, ms);
+  ctx.drawImage(landC, mx, my, ms, ms);
+  for (const p of players) if (p.alive) {
+    const mine = me && p.team === me.team;
+    ctx.fillStyle = p === me ? '#1c2333' : p.edge;
+    ctx.beginPath(); ctx.arc(mx + p.x / GW * ms, my + p.y / GH * ms, mine ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill();
+    if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+}
+
+/* ---------- loop ---------- */
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(100, now - last); last = now;
+  while (acc >= TICK) { if (!frozen) tick(); acc -= TICK; }
+  for (const p of players) if (!p.alive && p.respawnAt && now > p.respawnAt) {
+    p.respawnAt = 0;
+    if (p === me) { if (gameOn && (teamAlive(me.team) || me.speedMul)) { if (!spawn(me)) me.respawnAt = now + 1000; hud(); } continue; }
+    if (me && p.team === me.team && !gameOn) continue;
+    if (!teamAlive(p.team) && !(me && p.team === me.team)) p.name = BOT_NAMES[Math.random() * BOT_NAMES.length | 0];
+    if (!spawn(p)) p.respawnAt = now + 1500;
+  }
+  render(acc / TICK);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- flow ---------- */
+let paused = false;
+function pauseGame() {
+  paused = true; frozen = true; keys.clear();
+  $('name').value = me.name === 'You' ? '' : me.name; buildSwatches();
+  $('play').textContent = 'Resume'; $('newgame').hidden = false; $('start').hidden = false;
+  $('play').focus();
+}
+function resumeGame() {
+  applyLook();
+  paused = false; frozen = false;
+  $('start').hidden = true; $('play').textContent = 'Play'; $('newgame').hidden = true;
+}
+// apply a new name / color to the game in progress
+function applyLook() {
+  const nm = $('name').value.trim() || 'You';
+  try { localStorage.setItem('tt-name', $('name').value.trim()); } catch (e) {}
+  const wasFast = !!me.speedMul;
+  me.name = nm;
+  me.speedMul = mate(me).speedMul = nm.toLowerCase() === 'speed' ? 3 : 0;
+  if (!wasFast && me.speedMul) feed('Speed mode: you and your teammate move 3x as fast!');
+  const wasBod = !!me.invincible;
+  me.invincible = nm.toLowerCase() === 'bod';
+  if (!wasBod && me.invincible) feed('Bod mode: you are invincible!');
+  const c = PALETTE[myColor];
+  if (teamColors[me.team] !== c) {
+    const j = teamColors.indexOf(c);
+    if (j >= 0) teamColors[j] = teamColors[me.team]; // another team had that color: they get your old one
+    teamColors[me.team] = c;
+    for (const t of teams) { const f = makeTeam(t.id); t.color = f.color; t.landA = f.landA; t.edgeA = f.edgeA; }
+    for (const p of players) {
+      const f = makePlayer(p.id, p.name, p.team, p.bot);
+      for (const k of ['color', 'landA', 'edgeA', 'edge', 'trailC', 'head']) p[k] = f[k];
+    }
+    landDirty = true; lastHi = 0;
+  }
+  hud();
+}
+function startGame() {
+  paused = false; $('play').textContent = 'Play'; $('newgame').hidden = true;
+  try { localStorage.setItem('tt-name', $('name').value.trim()); } catch (e) {}
+  if (gameOn && $('start').hidden && $('over').hidden) return; // already playing: ignore a second start
+  frozen = false; gameOn = true; newWorld(true); recount(); hud();
+  $('start').hidden = true; $('over').hidden = true; $('score').hidden = false; gameOn = true;
+}
+function gameOver(why) {
+  if (!gameOn) return; gameOn = false;
+  const peak = pctOf(teams[me.team].peak);
+  if (peak > record) { record = peak; try { localStorage.setItem('tt-record', record.toFixed(2)); } catch (e) {} }
+  $('overTitle').textContent = me.kills >= 3 ? 'Fierce run!' : 'Cut off!';
+  $('overWhy').textContent = why;
+  $('sBest').textContent = peak.toFixed(1) + '%'; $('sKills').textContent = me.kills; $('sRecord').textContent = record.toFixed(1) + '%';
+  showTimes(endTick / 120, false);
+  $('over').hidden = false; $('again').focus();
+}
+$('play').onclick = () => paused ? resumeGame() : startGame(); $('again').onclick = startGame;
+$('newgame').onclick = () => { paused = false; startGame(); };
+$('name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); paused ? resumeGame() : startGame(); } });
+
+const KEYS = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (paused) resumeGame();
+    else if (gameOn && me && $('start').hidden && $('over').hidden) pauseGame();
+    return;
+  }
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || (tag === 'BUTTON' && !gameOn)) return; // let buttons handle their own Enter/Space
+  if (e.code in KEYS) { e.preventDefault(); keys.add(KEYS[e.code]); steer = 'keys'; }
+  else if ((e.code === 'Space' || e.code === 'Enter') && !gameOn) { e.preventDefault(); startGame(); }
+});
+addEventListener('keyup', e => { if (e.code in KEYS) keys.delete(KEYS[e.code]); });
+addEventListener('blur', () => keys.clear());
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') { stick = { on: true, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY }; steer = 'touch'; }
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { mouse = { x: e.clientX, y: e.clientY }; steer = 'mouse'; return; }
+  if (stick) { stick.x = e.clientX; stick.y = e.clientY; }
+});
+const endStick = () => { if (stick) stick.on = false; };
+cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel', endStick);
+
+function buildSwatches() {
+  $('colors').innerHTML = PALETTE.map((c, i) => `<button type="button" role="radio" title="${COLOR_NAMES[i]}" aria-label="${COLOR_NAMES[i]}" aria-checked="${i === myColor}" data-i="${i}" style="background:${c}"></button>`).join('');
+  document.documentElement.style.setProperty('--mine', PALETTE[myColor]);
+}
+$('colors').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  myColor = +b.dataset.i; try { localStorage.setItem('tt-color', myColor); } catch (err) {}
+  buildSwatches(); $('colors').querySelector('[aria-checked="true"]').focus();
+});
+buildSwatches();
+
+newWorld(false); recount(); hud();
+requestAnimationFrame(frame);
+</script>
+
+</body></html>

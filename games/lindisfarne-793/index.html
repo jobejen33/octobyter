@@ -1,0 +1,1143 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Lindisfarne 793</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Signika:wght@400;600;700&display=swap">
+<style>
+/* Layout: the coast map fills the middle; season, stores and the two places to defend on top; the muster bar below.
+   On short landscape phones both bars move to the sides. One committed dark-wood look. */
+:root{
+  color-scheme:dark;
+  --night:#120d09;
+  --wood:#2a2018;
+  --wood-hi:#3b2c20;
+  --wood-lo:#1a130e;
+  --brass:#b8844a;
+  --vellum:#f2e5c4;
+  --muted:#c4ae88;
+  --red:#c2402f;
+  --lapis:#3b5fa8;
+  --gold:#e8b94c;
+  --sea:#2c6a80;
+  --display:'Uncial Antiqua','Palatino Linotype',Georgia,serif;
+  --ui:'Signika','Trebuchet MS','Segoe UI',system-ui,sans-serif;
+}
+[hidden]{display:none!important}
+html{height:100%;box-sizing:border-box;background:var(--night)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;background:var(--night);color:var(--vellum);font-family:var(--ui);font-size:15px;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:6px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));background:linear-gradient(180deg,var(--wood-hi),var(--wood));border-bottom:2px solid var(--brass)}
+.season{font-family:var(--display);font-size:20px;line-height:1;color:var(--gold);white-space:nowrap}
+.season small{display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.res{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 5px;border-radius:999px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px #5d432b;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px}
+.chip .pe{background:#c9a777;color:#3b2a1a}
+.chip .fo{background:#d9b04a;color:#3b2a1a}
+.chip .go{background:#f2c13e;color:#5a3d0a;box-shadow:inset -2px -2px 0 rgba(0,0,0,.25)}
+.chip span{font-weight:600;color:var(--muted);font-size:12px}
+.chip .ar{background:#9aa3aa;color:#20262b}
+.chip.warn{box-shadow:inset 0 0 0 2px var(--red)}
+.chip.warn span{color:#ff9a86}
+.home{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;min-height:56px;min-width:150px;padding:5px 12px 5px 5px;border-radius:10px;border:1px solid #9fae6a;background:linear-gradient(180deg,#4d5c31,#3b4725);box-shadow:0 2px 0 #140d08;text-align:left}
+.home canvas{width:44px;height:44px;border-radius:8px;background:rgba(0,0,0,.25)}
+.home b{display:block;font-size:15px;line-height:1.1}
+.home small{display:block;font-size:12px;font-weight:600;color:var(--muted);line-height:1.25;margin-top:2px}
+.home kbd{position:absolute;top:3px;right:6px;font:700 10px var(--ui);color:var(--muted);opacity:.8}
+.home:disabled{opacity:.5;cursor:not-allowed}
+.chip.bump{animation:bump .35s ease}
+@keyframes bump{40%{transform:scale(1.12);box-shadow:inset 0 0 0 2px var(--gold)}}
+.sites{display:flex;gap:10px 14px;flex-wrap:wrap;flex:1 1 300px}
+.site{display:flex;align-items:center;gap:8px;flex:1 1 140px;max-width:260px}
+.site b{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.bar{position:relative;flex:1;height:14px;border-radius:6px;background:rgba(0,0,0,.5);box-shadow:0 0 0 2px #140d08,0 0 0 3px var(--brass);overflow:hidden}
+.bar div{position:absolute;inset:0 auto 0 0;width:100%;transition:width .2s}
+.bar .pri{background:linear-gradient(180deg,#f2705f,var(--red) 55%,#8e2a1f)}
+.bar .twn{background:linear-gradient(180deg,#8fb2f0,var(--lapis) 55%,#28437a)}
+.tools{display:flex;gap:6px;margin-left:auto}
+.icon{min-width:44px;height:40px;padding:0 10px;border-radius:8px;border:1px solid #c08a48;background:linear-gradient(180deg,#5c4026,#4a321d);font-weight:700;box-shadow:0 2px 0 #140d08}
+.icon[aria-pressed="true"]{background:linear-gradient(180deg,#7b5531,#634327);color:var(--gold)}
+
+#stage{position:relative;overflow:hidden;background:var(--sea)}
+#cv{position:absolute;display:block;touch-action:none}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 14px;border-radius:999px;background:rgba(18,13,9,.9);box-shadow:0 0 0 1px var(--brass);font-weight:600;font-size:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
+.toast.on{opacity:1}
+.rotate{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:rgba(18,13,9,.85);font-size:13px;color:var(--muted);white-space:nowrap;pointer-events:none}
+@media (orientation:landscape),(min-width:700px){.rotate{display:none}}
+
+.ctrl{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;padding-block:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));background:linear-gradient(0deg,var(--wood-hi),var(--wood));border-top:2px solid var(--brass)}
+.lanes{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.lanes small{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.lanes div{display:flex;gap:4px}
+.lane{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #6d5135;background:var(--wood-lo);font-weight:700;color:var(--muted)}
+.lane[aria-pressed="true"]{background:linear-gradient(180deg,#e8c36a,#c99a34);color:#2a1c0c;border-color:#f2d68c}
+.units{display:flex;gap:6px;flex:1 1 auto;flex-wrap:wrap}
+.unit{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;min-height:56px;min-width:150px;flex:1 1 150px;max-width:230px;padding:5px 10px 5px 5px;border-radius:10px;border:1px solid #c08a48;background:linear-gradient(180deg,#5c4026,#46301c);box-shadow:0 2px 0 #140d08;text-align:left;overflow:hidden}
+.unit:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.unit:disabled{opacity:.5;cursor:not-allowed}
+.unit canvas{width:44px;height:44px;border-radius:8px;background:rgba(0,0,0,.25)}
+.unit b{display:block;font-size:15px;line-height:1.1}
+.unit small{display:block;font-size:12px;color:var(--muted);line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums}
+.unit kbd{position:absolute;top:3px;right:6px;font:700 10px var(--ui);color:var(--muted);opacity:.8}
+.unit .cd{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);width:0}
+.bell{min-height:56px;min-width:130px;padding:0 16px;border-radius:10px;border:1px solid #a9d65b;background:linear-gradient(180deg,#5f8f2a,#4a7420);font-weight:700;font-size:16px;box-shadow:0 2px 0 #140d08}
+.bell:disabled{border-color:#6d5135;background:var(--wood-lo);color:var(--muted);cursor:default;font-size:14px}
+
+.over{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(10,7,5,.62);overflow:auto;z-index:5}
+.card{width:min(580px,100%);background:linear-gradient(180deg,var(--wood-hi),var(--wood) 140px);border:2px solid var(--brass);border-radius:12px;box-shadow:0 0 0 4px rgba(0,0,0,.35),0 18px 50px rgba(0,0,0,.6);padding:18px 20px 20px}
+.card .who{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.card h1,.card h2{font-family:var(--display);font-weight:400;color:var(--gold);margin:4px 0 8px;line-height:1.05;text-wrap:balance}
+.card h1{font-size:clamp(30px,6vw,44px)}
+.card h2{font-size:clamp(24px,5vw,32px)}
+.card p{line-height:1.5;margin:.5em 0;max-width:62ch}
+.card .quote{border-left:3px dotted var(--red);padding-left:12px}
+.card ul{margin:.6em 0;padding-left:1.2em;line-height:1.5}
+.card li{margin:.2em 0}
+.btn{margin-top:12px;min-height:46px;padding:0 22px;border-radius:9px;border:1px solid #a9d65b;background:linear-gradient(180deg,#5f8f2a,#4a7420);font-weight:700;font-size:16px;box-shadow:0 2px 0 #140d08}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
+.stats div{padding:8px;border-radius:8px;background:rgba(0,0,0,.25);text-align:center}
+.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stats small{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+@media (orientation:landscape) and (max-height:520px){
+  #app{grid-template-rows:minmax(0,1fr);grid-template-columns:150px minmax(0,1fr) 190px}
+  .top{flex-direction:column;align-items:stretch;flex-wrap:nowrap;border-bottom:0;border-right:2px solid var(--brass);overflow-y:auto;padding-right:8px}
+  .season small{white-space:normal}
+  .res,.sites{flex-direction:column;flex:0 0 auto}
+  .site{flex-direction:column;align-items:stretch;gap:4px;flex:0 0 auto;max-width:none}
+  .bar{flex:0 0 12px}
+  .tools{margin-left:0}
+  .ctrl{flex-direction:column;flex-wrap:nowrap;border-top:0;border-left:2px solid var(--brass);overflow-y:auto;padding-left:8px}
+  .units{flex-direction:column;flex-wrap:nowrap}
+  .unit{min-width:0;max-width:none;flex:0 0 auto;min-height:50px}
+  .bell{min-height:48px;min-width:0}
+  .home{min-height:46px;flex:0 0 auto}
+}
+@media (prefers-reduced-motion:reduce){.toast,.bar div{transition:none}.chip.bump{animation:none}}
+</style>
+
+<div id="app">
+  <header class="top">
+    <div class="season" id="season">Summer 793<small>Season 1 of 12</small></div>
+    <div class="res">
+      <span class="chip" id="cP" title="Farmers: peasants working the fields. Each grows food every season. Drafting them into the army takes them off the fields."><i class="pe">P</i><b id="rP">20</b><span>farmers</span></span>
+      <span class="chip" id="cF" title="Food"><i class="fo">F</i><b id="rF">60</b><span>food</span></span>
+      <span class="chip" id="cG" title="Gold"><i class="go">G</i><b id="rG">50</b><span>gold</span></span>
+      <span class="chip" id="cA" title="Standing army: every soldier eats 1 food each season. With no food, they starve."><i class="ar">A</i><b id="rA">0</b><span id="rAx">army</span></span>
+    </div>
+    <div class="sites">
+      <div class="site"><b>Priory</b><div class="bar"><div class="pri" id="hpPri"></div></div></div>
+      <div class="site"><b>Bamburgh</b><div class="bar"><div class="twn" id="hpTwn"></div></div></div>
+    </div>
+    <div class="tools">
+      <button class="icon" id="speedBtn" aria-pressed="false" title="Speed">1×</button>
+      <button class="icon" id="pauseBtn" aria-pressed="false" title="Pause">Pause</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="cv" aria-label="Map of Lindisfarne and Bamburgh"></canvas>
+    <div class="toast" id="toast"></div>
+    <div class="rotate">Turn your phone sideways for a bigger map</div>
+
+    <div class="over" id="intro">
+      <div class="card">
+        <div class="who">Alfred, King of Wessex, keeper of the Chronicle</div>
+        <h1>Lindisfarne, 793</h1>
+        <p class="quote">The Chronicle I ordered written tells of dread signs over Northumbria that year: great whirlwinds, flashes of lightning, and fiery dragons seen in the sky. Then heathen men came by sea to Holy Island, where the monks keep the Gospels of Lindisfarne.</p>
+        <p>You must guard two places. The priory on Holy Island holds the Gospels: if it burns, they are lost forever and the level is over. Bamburgh, the king's fortress down the coast, holds your stores: if it is plundered, you lose food, gold and peasants.</p>
+        <ul>
+          <li>Hold out for three years (12 seasons). Each season your farmers grow food, with the big harvest in autumn. There is at most one raid a season, and none in winter.</li>
+          <li>Every soldier comes from your farmers and eats 1 food each season. If the food runs out, soldiers starve. Send a squad home and they go back to farming.</li>
+          <li>Choose where to send troops: the Priory or Bamburgh. They head for the raider closest to that place on their own.</li>
+          <li>With no raiders left, your troops attack the beached longships. Burn one for its gold and food.</li>
+          <li>Every raider slain drops a little gold. Your troops stay at their posts from season to season, so losses carry over.</li>
+        </ul>
+        <button class="btn" id="startBtn">Begin the season</button>
+      </div>
+    </div>
+
+    <div class="over" id="endCard" hidden>
+      <div class="card">
+        <div class="who" id="endWho"></div>
+        <h2 id="endTitle"></h2>
+        <p id="endText"></p>
+        <div class="stats" id="endStats"></div>
+        <button class="btn" id="nextBtn">Next season</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="ctrl">
+    <div class="lanes">
+      <small>Send to defend</small>
+      <div><button class="lane" id="siteP" aria-pressed="true">Priory</button><button class="lane" id="siteT" aria-pressed="false">Bamburgh</button></div>
+    </div>
+    <div class="units">
+      <button class="unit" id="uFyrd"><canvas width="88" height="88" data-u="fyrd"></canvas><span><b>Fyrd</b><small>3 spearmen · 3P 6F</small></span><kbd>1</kbd><i class="cd"></i></button>
+      <button class="unit" id="uThegn"><canvas width="88" height="88" data-u="thegn"></canvas><span><b>Thegns</b><small>2 sworn warriors · 2P 20G 4F</small></span><kbd>2</kbd><i class="cd"></i></button>
+      <button class="unit" id="uArcher"><canvas width="88" height="88" data-u="archer"></canvas><span><b>Bowmen</b><small>2 archers · 2P 4F 5G</small></span><kbd>3</kbd><i class="cd"></i></button>
+    </div>
+    <button class="home" id="homeBtn"><canvas width="88" height="88" data-u="farmer"></canvas><span><b>To the farms</b><small id="homeSub">send a squad home to farm</small></span><kbd>4</kbd></button>
+    <button class="bell" id="bellBtn">Ring the bell</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ================== tuning: everything worth tweaking lives here ================== */
+const W = 1280, H = 720;
+const START = { peasants: 20, food: 60, gold: 50, year: 793, season: 1 };
+const PRIORY_HP = 400, TOWN_HP = 300;
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const YIELD = { Spring: 0.5, Summer: 1, Autumn: 3, Winter: 0 };      // food each farmer grows per season
+const UPKEEP = 1;                                                      // food each soldier eats per season
+const NEW_PEASANTS = { Spring: 3, Summer: 0, Autumn: 1, Winter: 0 };
+const REPAIR = { priory: 60, town: 100 };                              // between seasons
+const UNIT_SCALE = 0.8, CONTACT = 18;
+const VIKING = {
+  bers: { name: 'Berserker', hp: 60, speed: 46, dmg: 8, rate: 0.85, loot: 3 },         // rages below half health
+  bow:  { name: 'Bowman',    hp: 38, speed: 36, dmg: 5, rate: 1.6, range: 140, loot: 2 },
+};
+const SAXON = {
+  fyrd:   { name: 'Fyrd',   n: 3, hp: 62,  dmg: 8,  rate: 0.9, speed: 52, cost: { peasants: 3, food: 6 },          cool: 4 },
+  thegn:  { name: 'Thegns', n: 2, hp: 140, dmg: 15, rate: 1.0, speed: 48, cost: { peasants: 2, gold: 20, food: 4 }, cool: 8 },
+  archer: { name: 'Bowmen', n: 2, hp: 38,  dmg: 9,  rate: 1.1, speed: 50, cost: { peasants: 2, food: 4, gold: 5 }, cool: 6, range: 150 },
+};
+const SHIP_HP = 300, SHIP_LOOT = 15, SHIP_FOOD = 12;     // a burned longship gives up gold and its food stores
+const LEVEL_SEASONS = 12;                                 // three years per level
+// The first raid is fixed so it teaches the choice: one ship for the priory, one for the town.
+const FIRST_RAID = [
+  { at: 0,  lane: 'N', crew: 'bbabbab' },
+  { at: 24, lane: 'B', crew: 'bbab' },
+];
+
+/* ================== geography ================== */
+// Holy Island is drawn from its real shape (the Snook spit to the west, the village and priory in the
+// south-west corner, the harbour and Beblowe Crag to the south-east), then scaled into the top-left of the map.
+// Bamburgh sits on its crag down the coast to the south-east, across the sands.
+const T = p => [Math.round(p[0] * 0.62 + 30), Math.round(p[1] * 0.62 + 8)];
+const COAST = [[140,292],[210,266],[310,252],[410,244],[490,222],[560,176],[640,138],[730,112],[830,98],[930,104],[1030,124],[1100,160],[1140,215],[1150,280],[1140,350],[1110,420],[1068,482],[1020,535],[980,580],[950,618],[922,636],[890,622],[862,594],[818,582],[778,598],[738,620],[690,632],[630,630],[575,612],[528,578],[500,530],[488,460],[478,390],[452,338],[390,324],[300,322],[210,318]].map(T);
+const MAINLAND = [[0,0],[34,0],[50,120],[30,260],[66,430],[210,530],[430,580],[640,590],[780,604],[880,616],[960,612],[1010,585],[1080,578],[1150,578],[1210,562],[1280,546],[1280,720],[0,720]];
+const SANDS = [[0,0],[150,0],[140,170],[220,240],[430,400],[520,450],[700,500],[840,570],[930,610],[760,660],[0,660]];
+const ROAD_CTRL = {
+  N: [[790,110],[790,130],[772,196],[724,252],[730,330],[694,400],[702,468],[684,540]].map(T),
+  E: [[1150,300],[1128,302],[1060,310],[1000,345],[930,334],[870,382],[812,430],[750,468],[702,490],[684,540]].map(T),
+  B: [[1188,560],[1160,590],[1110,618],[1050,636],[992,646]],
+};
+const TARGET = { N: 'priory', E: 'priory', B: 'town' };
+const LANDING = { N: 'the north beach of Holy Island', E: 'the east shore of Holy Island', B: 'the beach below Bamburgh' };
+const SHIPS = { N: { from: [520,-150], to: [520,28] }, E: { from: [1340,196], to: [792,196] }, B: { from: [1410,330], to: [1228,512] } };
+const SANDS_ROUTE = [[454,343],[462,380],[478,412],[560,468],[680,522],[800,592],[900,628],[992,646]];   // low-tide crossing
+// where farmers are drawn working the strips: four on the island, eight in the fields below Bamburgh
+const FARM_SLOTS = [[390,212],[404,228],[418,210],[432,226],[709,640],[731,662],[753,642],[775,664],[709,676],[753,678],[731,626],[775,628]];
+const SITE = { priory: { x: 454, y: 343, draw: [430, 372], name: 'the priory' }, town: { x: 992, y: 646, draw: [1060, 580], name: 'Bamburgh' } };
+
+/* ================== helpers ================== */
+const $ = s => document.querySelector(s);
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function rng(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function ell(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), rot || 0, 0, Math.PI * 2); }
+function circ(g, x, y, r) { g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, Math.PI * 2); }
+function poly(g, pts, closed) {
+  g.beginPath();
+  const n = pts.length;
+  if (closed) {
+    g.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    g.closePath();
+  } else { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < n; i++) g.lineTo(pts[i][0], pts[i][1]); }
+}
+function cr(pts, n, closed) {
+  const L = pts.length, o = [];
+  const g = i => closed ? pts[((i % L) + L) % L] : pts[Math.max(0, Math.min(L - 1, i))];
+  const segs = closed ? L : L - 1;
+  for (let i = 0; i < segs; i++) {
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    for (let j = 0; j < n; j++) {
+      const t = j / n, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      o.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  if (!closed) o.push(pts[L - 1]);
+  return o;
+}
+const INK = 'rgba(28,18,10,.85)';
+const SAVE_VERSION = 5;
+// rounded rectangle that works on older iPhones too (no ctx.roundRect)
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+const ROADS = {};
+for (const k in ROAD_CTRL) {
+  const pts = cr(ROAD_CTRL[k], 8, false), L = [0];
+  for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  ROADS[k] = { pts, L, total: L[L.length - 1] };
+}
+const SANDS_PTS = cr(SANDS_ROUTE, 6, false);
+function at(k, d) {
+  const R = ROADS[k];
+  d = Math.max(0, Math.min(R.total, d));
+  let i = 1;
+  while (i < R.L.length - 1 && R.L[i] < d) i++;
+  const a = R.pts[i - 1], b = R.pts[i], seg = (R.L[i] - R.L[i - 1]) || 1, t = (d - R.L[i - 1]) / seg;
+  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, dx: (b[0] - a[0]) / seg, dy: (b[1] - a[1]) / seg };
+}
+function placeOnRoad(u) { const p = at(u.lane, u.d); u.x = p.x - p.dy * u.off; u.y = p.y + p.dx * u.off; return p; }
+
+// A small road network so troops can find their way anywhere: island roads, the Bamburgh road and the sands crossing.
+const NAV = (() => {
+  const nodes = [], edges = [];
+  const idx = p => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i][0] - p[0], nodes[i][1] - p[1]) < 9) return i; nodes.push(p); return nodes.length - 1; };
+  for (const line of [ROADS.N.pts, ROADS.E.pts, ROADS.B.pts, SANDS_PTS]) {
+    let prev = -1, last = null;
+    line.forEach((p, i) => {
+      if (last && i < line.length - 1 && Math.hypot(p[0] - last[0], p[1] - last[1]) < 14) return;
+      const id = idx(p); if (prev >= 0 && prev !== id) edges.push([prev, id]); prev = id; last = p;
+    });
+  }
+  const n = nodes.length, D = new Float64Array(n * n).fill(Infinity), NX = new Int32Array(n * n).fill(-1);
+  for (let i = 0; i < n; i++) { D[i * n + i] = 0; NX[i * n + i] = i; }
+  for (const [a, b] of edges) { const w = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]); D[a * n + b] = D[b * n + a] = w; NX[a * n + b] = b; NX[b * n + a] = a; }
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const dik = D[i * n + k]; if (dik === Infinity) continue; for (let j = 0; j < n; j++) { const v = dik + D[k * n + j]; if (v < D[i * n + j]) { D[i * n + j] = v; NX[i * n + j] = NX[i * n + k]; } } }
+  return { nodes, n, NX };
+})();
+function nearestNode(x, y) { let b = 0, bd = Infinity; for (let i = 0; i < NAV.n; i++) { const d = Math.hypot(NAV.nodes[i][0] - x, NAV.nodes[i][1] - y); if (d < bd) { bd = d; b = i; } } return b; }
+
+/* ================== state ================== */
+let S;
+function genRaid(n, season) {
+  if (n === 0) return FIRST_RAID.map(r => ({ ...r }));
+  const R = Math.random, lanes = ['N', 'E', 'B'];
+  const ships = 1 + (n >= 2 ? 1 : 0) + (n >= 5 && R() < .6 ? 1 : 0);
+  const out = [];
+  for (let i = 0; i < ships; i++) {
+    const size = 4 + Math.min(6, n) + Math.floor(R() * 3) - (season === 'Spring' ? 1 : 0);
+    let crew = ''; for (let j = 0; j < size; j++) crew += R() < .32 ? 'a' : 'b';
+    out.push({ at: i * (18 + Math.floor(R() * 10)), lane: lanes[Math.floor(R() * 3)], crew });
+  }
+  return out;
+}
+function newState() {
+  return {
+    phase: 'intro', time: 0, raidT: 0, speed: 1, paused: false, site: 'priory', id: 1,
+    year: START.year, season: START.season, raids: 0,
+    res: { peasants: START.peasants, food: START.food, gold: START.gold },
+    priory: PRIORY_HP, town: TOWN_HP, sacked: false,
+    raid: genRaid(0, 'Summer'), launched: 0, ships: [], vk: [], fr: [], proj: [], fx: [],
+    cool: { fyrd: 0, thegn: 0, archer: 0 },
+    stats: { slain: 0, lost: 0, loot: 0, ships: 0, stolen: 0 },
+    played: 0, total: { slain: 0, ships: 0, loot: 0, sacked: 0 },
+  };
+}
+const seasonName = () => SEASONS[S.season];
+
+/* ================== canvas sizing ================== */
+const stage = $('#stage'), cv = $('#cv'), ctx = cv.getContext('2d');
+let scale = 1, dpr = 1, bg = null;
+function fit() {
+  const r = stage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  scale = Math.min(r.width / W, r.height / H);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.round(W * scale), ch = Math.round(H * scale);
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.style.left = Math.round((r.width - cw) / 2) + 'px';
+  cv.style.top = Math.round((r.height - ch) / 2) + 'px';
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  bg = renderBackground(scale * dpr);
+}
+new ResizeObserver(fit).observe(stage);
+
+/* ================== the map (painted once per resize) ================== */
+function renderBackground(k) {
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(W * k); c.height = Math.ceil(H * k);
+  const g = c.getContext('2d');
+  g.scale(k, k);
+  const R = rng(793);
+
+  const sea = g.createLinearGradient(0, 0, W, H);
+  sea.addColorStop(0, '#2a6d86'); sea.addColorStop(1, '#245a70');
+  g.fillStyle = sea; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(220,240,245,.18)'; g.lineWidth = 2; g.lineCap = 'round';
+  for (let i = 0; i < 150; i++) { const x = R() * W, y = R() * H, w = 8 + R() * 14; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 4, x + w, y); g.stroke(); }
+
+  // tidal sands, then the mainland on top
+  g.fillStyle = '#d6c08a'; poly(g, SANDS, true); g.fill();
+  g.fillStyle = 'rgba(110,145,150,.28)';
+  for (let i = 0; i < 60; i++) { const x = 60 + R() * 700, y = 200 + R() * 400; ell(g, x, y, 8 + R() * 18, 2.5 + R() * 3); g.fill(); }
+  g.fillStyle = '#6f9150'; poly(g, MAINLAND, true); g.fill();
+  g.save(); g.beginPath(); g.rect(8, 8, W - 16, H - 16); g.clip();   // shoreline only, not the map's edges
+  poly(g, MAINLAND, true); g.strokeStyle = '#e6d39e'; g.lineWidth = 10; g.stroke();
+  g.strokeStyle = '#4f6b38'; g.lineWidth = 2; g.stroke();
+  g.restore();
+  g.save(); poly(g, MAINLAND, true); g.clip();
+  for (let i = 0; i < 700; i++) { const x = R() * W, y = 380 + R() * 340; g.strokeStyle = R() < .5 ? 'rgba(50,85,35,.35)' : 'rgba(160,190,100,.35)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + R() * 3 - 1.5, y - 4 - R() * 3); g.stroke(); }
+  for (const t of [[160,620],[180,640],[300,660],[620,660],[650,680],[820,690],[880,670],[1180,640],[1210,660]]) tree(g, t[0], t[1], 0.8);
+  for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#a7a05a' : '#8f9a4e'; g.save(); g.translate(698 + i * 21, 652); g.rotate(-.06); g.fillRect(0, -36, 19, 72); g.restore(); }
+  g.restore();
+
+  // Holy Island
+  const coast = cr(COAST, 6, true);
+  g.lineJoin = 'round';
+  poly(g, coast, true); g.strokeStyle = '#e6d39e'; g.lineWidth = 16; g.stroke();
+  const grass = g.createRadialGradient(560, 210, 30, 560, 230, 400);
+  grass.addColorStop(0, '#86ad5c'); grass.addColorStop(1, '#6a9446');
+  g.fillStyle = grass; poly(g, coast, true); g.fill();
+  g.save(); poly(g, coast, true); g.clip();
+  for (let i = 0; i < 600; i++) { const x = 110 + R() * 640, y = 60 + R() * 350; g.strokeStyle = R() < .5 ? 'rgba(60,95,40,.35)' : 'rgba(170,200,110,.35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + R() * 3 - 1.5, y - 3 - R() * 3); g.stroke(); }
+  // the Snook is nearly all dunes
+  for (const d of [[200,292,62,22,-.2],[300,285,70,24,-.05],[400,282,64,26,.05],[470,262,40,24,-.6],[560,190,46,18,-.5],[650,150,50,16,-.25]]) {
+    const p = T(d); g.fillStyle = '#e2cf93'; ell(g, p[0], p[1], d[2] * .62, d[3] * .62, d[4]); g.fill();
+    g.strokeStyle = 'rgba(110,140,70,.6)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 9; i++) { const x = p[0] + (R() - .5) * d[2], y = p[1] + (R() - .5) * d[3] * .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 1.5, y - 5); g.moveTo(x, y); g.lineTo(x + 1.5, y - 5); g.stroke(); }
+  }
+  // the Lough
+  g.fillStyle = '#3f7f95'; ell(g, 647, 299, 20, 10, .2); g.fill(); g.strokeStyle = '#2f6a7d'; g.lineWidth = 1.5; g.stroke();
+  // strip fields
+  for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#a7a05a' : '#8f9a4e'; g.save(); g.translate(384 + i * 14, 218); g.rotate(-.08); g.fillRect(0, -20, 13, 40); g.restore(); }
+  // the Heugh
+  g.fillStyle = '#857c6c'; poly(g, [[458,390],[482,382],[514,378],[534,376],[528,385],[495,390],[462,396]], true); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+  // Beblowe Crag
+  g.fillStyle = '#7d7466'; poly(g, [[597,387],[602,370],[614,362],[628,366],[634,382],[618,390]], true); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+  g.restore();
+
+  // roads and the sands crossing
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.setLineDash([2, 8]); poly(g, SANDS_PTS, false); g.strokeStyle = 'rgba(110,80,50,.55)'; g.lineWidth = 8; g.stroke(); g.setLineDash([]);
+  for (let i = 4; i < SANDS_PTS.length - 4; i += 6) { const p = SANDS_PTS[i]; g.fillStyle = '#5a3e26'; g.fillRect(p[0] + 7, p[1] - 11, 2.5, 11); }
+  for (const kk of ['N', 'E', 'B']) {
+    const pts = ROADS[kk].pts;
+    poly(g, pts, false); g.strokeStyle = '#8c6a44'; g.lineWidth = 24; g.stroke();
+    poly(g, pts, false); g.strokeStyle = '#c8a573'; g.lineWidth = 17; g.stroke();
+    g.setLineDash([3, 8]); poly(g, pts, false); g.strokeStyle = 'rgba(120,90,55,.5)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+  }
+  // Pilgrims' Way posts across the sands
+  for (let i = 0; i <= 9; i++) { const x = 88 + i * 25, y = 382 - i * 8; g.fillStyle = '#5a3e26'; g.fillRect(x - 1.2, y - 11, 2.4, 11); }
+  // St Cuthbert's Isle
+  g.fillStyle = '#7f9a58'; ell(g, 375, 418, 12, 6); g.fill(); g.strokeStyle = '#e6d39e'; g.lineWidth = 3; g.stroke();
+  // fishing boats in the Ouse
+  for (const b of [[556,410,.3],[577,420,-.2]]) { g.save(); g.translate(b[0], b[1]); g.rotate(b[2]); g.fillStyle = '#6a4427'; g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(0, 6, 10, 0); g.quadraticCurveTo(0, -6, -10, 0); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.restore(); }
+  // island village
+  for (const t of [[372,262],[516,300]]) tree(g, t[0], t[1], 0.75);
+  for (const h of [[395,262],[430,250],[370,286],[520,338],[550,318]]) cottage(g, h[0], h[1], 0.8);
+  // Bamburgh's houses below the crag
+  for (const h of [[952,676],[990,688],[1030,676],[1066,690],[940,700],[1010,708]]) cottage(g, h[0], h[1], 0.9);
+
+  // labels
+  g.textAlign = 'center';
+  g.fillStyle = 'rgba(232,244,248,.55)';
+  g.font = '30px "Uncial Antiqua", Georgia, serif'; g.fillText('The North Sea', 1060, 120);
+  g.font = '20px "Uncial Antiqua", Georgia, serif'; g.fillText('Holy Island of Lindisfarne', 930, 250);
+  g.font = '13px "Uncial Antiqua", Georgia, serif'; g.fillText('The Snook', 216, 150); g.fillText('The Ouse', 566, 440);
+  g.fillStyle = 'rgba(40,30,20,.75)';
+  g.font = '15px "Uncial Antiqua", Georgia, serif';
+  g.fillText('Holy Island Sands', 230, 455); g.fillText('Ross Sands', 640, 470); g.fillText('Northumbria', 400, 650);
+  g.font = '12px "Uncial Antiqua", Georgia, serif';
+  g.fillText('Pilgrims’ Way', 196, 395); g.fillText('St Cuthbert’s Isle', 375, 440); g.fillText('Low-tide crossing', 760, 548);
+  g.fillStyle = 'rgba(40,60,30,.7)'; g.fillText('The Lough', 647, 322); g.fillText('Beblowe Crag', 616, 357);
+  return c;
+}
+function tree(g, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = 'rgba(0,0,0,.22)'; ell(g, 3, 2, 12, 5); g.fill();
+  g.fillStyle = '#5b3e24'; g.fillRect(-2, -10, 4, 10);
+  g.fillStyle = '#3f6e35'; circ(g, 0, -18, 12); g.fill();
+  g.fillStyle = '#55884a'; circ(g, -3, -21, 7); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.2; circ(g, 0, -18, 12); g.stroke();
+  g.restore();
+}
+function cottage(g, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = 'rgba(0,0,0,.22)'; ell(g, 2, 2, 20, 6); g.fill();
+  g.fillStyle = '#e4d2ab'; g.fillRect(-16, -14, 32, 14);
+  g.fillStyle = '#5a3e26'; g.fillRect(-3, -9, 6, 9);
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.moveTo(-20, -12); g.quadraticCurveTo(0, -34, 20, -12); g.closePath(); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); g.strokeRect(-16, -14, 32, 14);
+  g.restore();
+}
+
+/* ================== sprites ================== */
+function flames(g, x, y, w, n, t) {
+  for (let i = 0; i < n; i++) {
+    const f = 0.6 + 0.4 * Math.sin(t * 14 + i * 2), fx = x - w / 2 + (i + .5) * (w / n);
+    g.fillStyle = i % 2 ? '#f2a03a' : '#e2562f';
+    g.beginPath(); g.moveTo(fx - 5, y); g.quadraticCurveTo(fx, y - 20 * f, fx + 5, y); g.closePath(); g.fill();
+  }
+}
+function smoke(g, x, y, n, t) {
+  for (let i = 0; i < n; i++) {
+    const ph = (t * 0.6 + i / n) % 1;
+    g.fillStyle = `rgba(60,55,50,${0.45 * (1 - ph)})`;
+    circ(g, x - 10 + i * 8 + Math.sin(t + i) * 5, y - ph * 60, 7 + ph * 12); g.fill();
+  }
+}
+// The priory in 793: a timber church that Bishop Eadberht had sheathed in lead, monks' huts,
+// and a high cross, all inside a vallum (an earth bank and ditch marking holy ground, not a fortress wall).
+function drawPriory(g, hpf, t, sel) {
+  const [x, y] = SITE.priory.draw;
+  g.save(); g.translate(x, y); g.scale(.78, .78);
+  if (sel) { g.strokeStyle = `rgba(232,185,76,${.5 + .3 * Math.sin(t * 4)})`; g.lineWidth = 5; ell(g, 0, -8, 110, 44); g.stroke(); }
+  g.strokeStyle = '#55633a'; g.lineWidth = 11; ell(g, 0, -8, 96, 34); g.stroke();
+  g.strokeStyle = '#9fae6a'; g.lineWidth = 6; ell(g, 0, -8, 88, 30); g.stroke();
+  g.fillStyle = '#c8a573'; ell(g, 34, -36, 14, 7); g.fill();
+  for (const h of [[-66, -2], [-40, 16], [48, 12]]) hut(g, h[0], h[1]);
+  g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, 4, 2, 52, 9); g.fill();
+  g.fillStyle = '#8d959b'; g.fillRect(-34, -36, 60, 36);
+  g.fillStyle = '#7f878d'; g.fillRect(26, -28, 18, 28);
+  g.strokeStyle = 'rgba(40,45,50,.35)'; g.lineWidth = 1;
+  for (let i = -30; i < 44; i += 8) { g.beginPath(); g.moveTo(i, i < 26 ? -36 : -28); g.lineTo(i, 0); g.stroke(); }
+  g.strokeStyle = INK; g.lineWidth = 1.6; g.strokeRect(-34, -36, 60, 36); g.strokeRect(26, -28, 18, 28);
+  g.fillStyle = '#3a2a1f'; g.fillRect(-8, -18, 11, 18);
+  g.fillStyle = '#2a2018'; g.fillRect(-26, -26, 5, 8); g.fillRect(12, -26, 5, 8);
+  g.fillStyle = '#6a7278';
+  g.beginPath(); g.moveTo(-38, -36); g.lineTo(-30, -54); g.lineTo(22, -54); g.lineTo(30, -36); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(24, -28); g.lineTo(30, -40); g.lineTo(42, -40); g.lineTo(48, -28); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#5b3e24'; g.lineWidth = 2; g.strokeRect(-36, -66, 10, 12);
+  g.fillStyle = '#c99a34'; circ(g, -31, -59, 3); g.fill();
+  g.fillStyle = '#a49c8c'; g.fillRect(14, 8, 5, 20); g.fillRect(9, 12, 15, 5);
+  g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(14, 8, 5, 20);
+  g.restore();
+  if (hpf < 0.7) smoke(g, x, y - 40, hpf < 0.35 ? 6 : 3, t);
+  if (hpf < 0.4) flames(g, x - 4, y - 38, 50, 5, t);
+}
+function hut(g, x, y) {
+  g.fillStyle = '#9a7650'; g.fillRect(x - 9, y - 9, 18, 9);
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.moveTo(x - 12, y - 8); g.lineTo(x, y - 22); g.lineTo(x + 12, y - 8); g.closePath(); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); g.strokeRect(x - 9, y - 9, 18, 9);
+}
+// Bebbanburg: the royal fortress on its crag, with a timber palisade and great hall (the stone castle came much later).
+function drawTown(g, hpf, t, sel) {
+  const [x, y] = SITE.town.draw;
+  g.save(); g.translate(x, y);
+  if (sel) { g.strokeStyle = `rgba(232,185,76,${.5 + .3 * Math.sin(t * 4)})`; g.lineWidth = 4; ell(g, -20, 40, 120, 70); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, 6, 8, 76, 18); g.fill();
+  g.fillStyle = '#7d7466'; poly(g, [[-70,8],[-60,-16],[-30,-28],[20,-30],[58,-18],[74,6],[30,14],[-30,14]], true); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
+  g.fillStyle = '#9a9283'; poly(g, [[-50,-14],[-24,-24],[16,-26],[44,-16],[10,-10],[-30,-8]], true); g.fill();
+  g.strokeStyle = '#6b4a2b'; g.lineWidth = 2.5;
+  for (let i = -46; i <= 46; i += 5) { const top = -34 - Math.abs(i) * 0.05; g.beginPath(); g.moveTo(i, -20); g.lineTo(i, top - 8); g.stroke(); }
+  g.fillStyle = '#7a5434'; g.fillRect(-26, -54, 44, 18);
+  g.strokeStyle = INK; g.lineWidth = 1.4; g.strokeRect(-26, -54, 44, 18);
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.moveTo(-30, -54); g.lineTo(-4, -70); g.lineTo(22, -54); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#5b3e24'; g.lineWidth = 2; g.beginPath(); g.moveTo(30, -42); g.lineTo(30, -70); g.stroke();
+  g.fillStyle = '#c2402f'; g.beginPath(); g.moveTo(30, -70); g.lineTo(44, -66 + Math.sin(t * 3) * 2); g.lineTo(30, -61); g.fill();
+  g.restore();
+  if (hpf < 0.7) smoke(g, 1000, 660, hpf < 0.35 ? 6 : 3, t);
+  if (hpf < 0.4) flames(g, 1000, 676, 80, 6, t);
+}
+
+function drawShip(g, s, t) {
+  g.save(); g.translate(s.x, s.y); g.rotate(s.ang); g.scale(.75, .75);
+  const sailing = s.state === 'sail', dead = s.state === 'burning' || s.state === 'wreck';
+  if (sailing) { g.strokeStyle = 'rgba(240,250,255,.55)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-62, -12); g.lineTo(-110, -30); g.moveTo(-62, 12); g.lineTo(-110, 30); g.stroke(); }
+  else if (!dead) { g.strokeStyle = 'rgba(240,250,255,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(-10, 0, 70 + Math.sin(t * 2) * 3, 26, 0, 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, 2, 4, 64, 20); g.fill();
+  if (sailing) { g.strokeStyle = '#6b4a2b'; g.lineWidth = 2.5; for (let i = 0; i < 6; i++) { const ox = -36 + i * 13, sw = Math.sin(t * 5 + i * .4) * 6; g.beginPath(); g.moveTo(ox, -16); g.lineTo(ox + sw, -34); g.moveTo(ox, 16); g.lineTo(ox + sw, 34); g.stroke(); } }
+  g.fillStyle = dead ? '#2b1d14' : '#6a4427';
+  g.beginPath(); g.moveTo(-62, 0); g.quadraticCurveTo(-56, 18, -30, 18); g.lineTo(30, 18); g.quadraticCurveTo(58, 16, 66, 0); g.quadraticCurveTo(58, -16, 30, -18); g.lineTo(-30, -18); g.quadraticCurveTo(-56, -18, -62, 0); g.closePath(); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+  g.fillStyle = dead ? '#3a281c' : '#8a5d36';
+  g.beginPath(); g.moveTo(-52, 0); g.quadraticCurveTo(-48, 11, -28, 11); g.lineTo(28, 11); g.quadraticCurveTo(50, 10, 56, 0); g.quadraticCurveTo(50, -10, 28, -11); g.lineTo(-28, -11); g.quadraticCurveTo(-48, -11, -52, 0); g.fill();
+  if (!dead) {
+    const cols = ['#c2402f', '#e8b94c', '#f2e5c4', '#3b5fa8'];
+    for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) { const sx = -36 + i * 12, sy = sd * 16; g.fillStyle = cols[(i + (sd > 0 ? 1 : 0)) % 4]; circ(g, sx, sy, 5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
+    g.strokeStyle = '#4e301b'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(60, 0); g.quadraticCurveTo(76, 0, 76, -8); g.stroke();
+    g.fillStyle = '#4e301b'; circ(g, 77, -10, 5); g.fill();
+    g.beginPath(); g.moveTo(-58, 0); g.quadraticCurveTo(-72, 0, -70, 8); g.stroke();
+    if (sailing) {
+      g.save(); g.translate(4, 0);
+      const billow = 4 + Math.sin(t * 3) * 1.5;
+      g.beginPath(); g.moveTo(-3, -38); g.quadraticCurveTo(billow + 10, 0, -3, 38); g.lineTo(-9, 38); g.quadraticCurveTo(billow + 2, 0, -9, -38); g.closePath();
+      g.fillStyle = '#f2e5c4'; g.fill();
+      g.save(); g.clip(); g.fillStyle = '#c2402f'; for (let i = -38; i < 38; i += 15) g.fillRect(-20, i, 40, 7.5); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); g.restore();
+    } else { g.fillStyle = '#c2402f'; g.fillRect(-1, -30, 6, 60); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(-1, -30, 6, 60); }
+  }
+  g.restore();
+  if (s.state === 'burning') { flames(g, s.x, s.y + 6, 70, 7, t); smoke(g, s.x, s.y - 10, 5, t); }
+  if (!dead && !sailing && s.hp < SHIP_HP) {
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(s.x - 30, s.y - 52, 60, 6);
+    g.fillStyle = '#e8b94c'; g.fillRect(s.x - 30, s.y - 52, 60 * s.hp / SHIP_HP, 6);
+  }
+}
+
+function drawPerson(g, u, t, kind) {
+  const moving = u.mv, ph = t * 9 + u.id;
+  const bob = moving ? Math.abs(Math.sin(ph)) * 2 : 0;
+  const lunge = u.hit > 0 ? 3 * (u.hit / 0.18) : 0;
+  g.save(); g.translate(u.x, u.y); g.scale(u.face * UNIT_SCALE, UNIT_SCALE);
+  g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, 0, 1, 10, 3.5); g.fill();
+  if (kind === 'bers' && u.hp < u.max * 0.5) { g.fillStyle = 'rgba(226,64,40,.28)'; circ(g, 0, -18, 18 + Math.sin(t * 12) * 2); g.fill(); }
+  g.translate(lunge, -bob);
+  const st = moving ? Math.sin(ph) * 3 : 0;
+  g.fillStyle = '#3a2a1e'; g.fillRect(-5 + st, -9, 3.6, 9); g.fillRect(1.4 - st, -9, 3.6, 9);
+  g.strokeStyle = INK; g.lineWidth = 1.2;
+  if (kind === 'bers') {
+    g.fillStyle = '#6b4a2e'; ell(g, -3, -17, 10, 12); g.fill(); g.stroke();
+    g.fillStyle = '#e2b892'; ell(g, 0, -15, 7, 8); g.fill(); g.stroke();
+    g.fillStyle = '#5b3a24'; g.fillRect(-7, -11, 14, 3);
+  } else if (kind === 'bow') {
+    g.fillStyle = '#6b4a2e'; g.fillRect(-11, -27, 4, 14);
+    g.fillStyle = '#4f6b3a'; ell(g, 0, -15, 7, 8.5); g.fill(); g.stroke();
+  } else if (kind === 'fyrd') {
+    g.fillStyle = '#3b5fa8'; ell(g, 0, -15, 7, 8.5); g.fill(); g.stroke();
+  } else if (kind === 'thegn') {
+    g.fillStyle = '#a3342a'; ell(g, -3, -16, 9, 11); g.fill(); g.stroke();
+    g.fillStyle = '#9aa3aa'; ell(g, 0, -15, 7.5, 8.5); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(40,40,50,.35)'; g.lineWidth = .8;
+    for (let i = -20; i < -8; i += 3) { g.beginPath(); g.moveTo(-6, i); g.lineTo(6, i); g.stroke(); }
+    g.strokeStyle = INK; g.lineWidth = 1.2;
+  } else if (kind === 'archer') {
+    g.fillStyle = '#6b4a2e'; g.fillRect(-11, -27, 4, 14);
+    g.fillStyle = '#b08a52'; ell(g, 0, -15, 7, 8.5); g.fill(); g.stroke();
+  } else if (kind === 'farmer') {
+    g.fillStyle = '#8a6a3a'; ell(g, 0, -15, 7, 8.5); g.fill(); g.stroke();
+    g.fillStyle = '#5b3a24'; g.fillRect(-7, -12, 14, 2);
+  }
+  g.fillStyle = '#f0c49a'; circ(g, 0, -27, 6.5); g.fill(); g.stroke();
+  g.fillStyle = '#1b120c'; circ(g, 3, -28, 1.1); g.fill();
+  if (kind === 'bers' || kind === 'bow') {
+    g.fillStyle = kind === 'bers' ? '#c4621f' : '#e2b04a';
+    g.beginPath(); g.moveTo(-3, -25); g.quadraticCurveTo(1, -12, 7, -25); g.quadraticCurveTo(2, -22, -3, -25); g.fill();
+  } else {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(1, -24); g.quadraticCurveTo(4, -22.5, 7, -24); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 1.2;
+  }
+  if (kind === 'bers' || kind === 'bow' || kind === 'thegn') {
+    g.fillStyle = kind === 'thegn' ? '#b9c1c7' : '#8f969c';
+    g.beginPath(); g.moveTo(-7, -28); g.quadraticCurveTo(-6, -37, 0, -39); g.quadraticCurveTo(6, -37, 7, -28); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#6d7377'; g.fillRect(2.2, -30, 1.8, 6);
+    if (kind === 'thegn') { g.fillStyle = '#e8b94c'; g.fillRect(-7, -30, 14, 2); }
+  } else if (kind === 'fyrd') {
+    g.fillStyle = '#7a5a3a'; g.beginPath(); g.arc(0, -29, 6.8, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+  } else if (kind === 'archer') {
+    g.fillStyle = '#4f6b3a'; g.beginPath(); g.arc(0, -28, 7.4, Math.PI * 1.05, -0.2); g.lineTo(-8, -22); g.closePath(); g.fill(); g.stroke();
+  } else if (kind === 'farmer') {
+    g.fillStyle = '#d9b45a'; ell(g, 0, -31, 11, 3.2); g.fill(); g.stroke();
+    g.beginPath(); g.arc(0, -31, 5.5, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+  }
+  const sw = u.hit > 0 ? -0.9 * (u.hit / 0.18) : 0;
+  if (kind === 'bers') {
+    g.save(); g.translate(6, -15); g.rotate(-0.5 + sw);
+    g.strokeStyle = '#5b3a24'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 4); g.lineTo(0, -16); g.stroke();
+    g.fillStyle = '#c6ccd1'; g.beginPath(); g.moveTo(0, -16); g.quadraticCurveTo(9, -18, 8, -9); g.quadraticCurveTo(4, -12, 0, -11); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+    g.restore();
+  } else if (kind === 'bow' || kind === 'archer') {
+    g.strokeStyle = '#7a5130'; g.lineWidth = 2.2; g.beginPath(); g.arc(4, -17, 11, -1.15, 1.15); g.stroke();
+    g.strokeStyle = 'rgba(240,230,200,.8)'; g.lineWidth = .8; g.beginPath(); g.moveTo(4 + 11 * Math.cos(-1.15), -17 + 11 * Math.sin(-1.15)); g.lineTo(4 + 11 * Math.cos(1.15), -17 + 11 * Math.sin(1.15)); g.stroke();
+  } else if (kind === 'fyrd') {
+    g.save(); g.translate(5, -14); g.rotate(-0.35 + sw * 0.5);
+    g.strokeStyle = '#6b4a2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 8); g.lineTo(0, -28); g.stroke();
+    g.fillStyle = '#c6ccd1'; g.beginPath(); g.moveTo(0, -34); g.lineTo(2.5, -27); g.lineTo(-2.5, -27); g.closePath(); g.fill();
+    g.restore();
+    g.fillStyle = '#e8dcc0'; circ(g, -4, -15, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#3b5fa8'; circ(g, -4, -15, 4); g.fill();
+    g.fillStyle = '#9aa1a6'; circ(g, -4, -15, 1.6); g.fill();
+  } else if (kind === 'farmer') {
+    g.save(); g.translate(5, -16); g.rotate(-0.15 + sw * 0.9);
+    g.strokeStyle = '#7a5130'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 8); g.lineTo(0, -20); g.stroke();
+    g.fillStyle = '#9aa1a6'; g.fillRect(-1, -23, 8, 3.5); g.strokeStyle = INK; g.lineWidth = .8; g.strokeRect(-1, -23, 8, 3.5);
+    g.restore();
+  } else if (kind === 'thegn') {
+    g.save(); g.translate(6, -15); g.rotate(-0.6 + sw);
+    g.strokeStyle = '#d9dee2'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -17); g.stroke();
+    g.strokeStyle = '#e8b94c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-3, 0); g.lineTo(3, 0); g.stroke();
+    g.restore();
+    g.fillStyle = '#a3342a'; circ(g, -4, -15, 7.5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#e8b94c'; circ(g, -4, -15, 2); g.fill();
+  }
+  g.restore();
+  if (u.hp < u.max && u.hp > 0) {
+    const w = 20, f = u.hp / u.max;
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(u.x - w / 2, u.y - 38, w, 3.5);
+    g.fillStyle = (kind === 'bers' || kind === 'bow') ? '#e2562f' : '#a9e274';
+    g.fillRect(u.x - w / 2, u.y - 38, w * f, 3.5);
+  }
+}
+
+/* ================== game logic ================== */
+function addGold(n, x, y) {
+  S.res.gold += n; S.stats.loot += n;
+  S.fx.push({ kind: 'coin', x, y, t: 0, T: 1.1, text: '+' + n });
+}
+function spawnViking(k, lane, d) {
+  const def = VIKING[k];
+  const v = { id: S.id++, k, lane, d: d || 0, off: (Math.random() - .5) * 14, x: 0, y: 0, hp: def.hp, max: def.hp, cd: Math.random() * .5, face: 1, mv: true, hit: 0 };
+  placeOnRoad(v); S.vk.push(v);
+}
+function launchShip(plan) {
+  const sp = SHIPS[plan.lane];
+  S.ships.push({ id: S.id++, lane: plan.lane, x: sp.from[0], y: sp.from[1], fx: sp.from[0], fy: sp.from[1], tx: sp.to[0], ty: sp.to[1], ang: Math.atan2(sp.to[1] - sp.from[1], sp.to[0] - sp.from[0]), t: 0, T: 5, state: 'sail', crew: plan.crew, cd: 0.6, hp: SHIP_HP, burn: 0 });
+  toast(`Longship heading for ${LANDING[plan.lane]}. Target: ${SITE[TARGET[plan.lane]].name}!`);
+}
+function burnShip(s) {
+  if (s.state === 'burning' || s.state === 'wreck') return;
+  let i = 0; while (s.crew.length) { spawnViking(s.crew[0] === 'a' ? 'bow' : 'bers', s.lane, i * 6); s.crew = s.crew.slice(1); i++; }
+  s.state = 'burning'; s.burn = 0; S.stats.ships++;
+  addGold(SHIP_LOOT, s.x, s.y - 30);
+  S.res.food += SHIP_FOOD;
+  S.fx.push({ kind: 'text', x: s.x, y: s.y - 10, text: `+${SHIP_FOOD} food`, col: '#d9b04a', t: 0, T: 1.4 });
+  toast(`Longship burned! +${SHIP_LOOT} gold and +${SHIP_FOOD} food from its stores`);
+}
+function hitShip(s, amt) {
+  s.hp -= amt;
+  S.fx.push({ kind: 'hit', x: s.x + (Math.random() - .5) * 40, y: s.y + (Math.random() - .5) * 20, t: 0, T: .25 });
+  if (s.hp <= 0) burnShip(s);
+}
+const shipLanding = s => ({ x: ROADS[s.lane].pts[0][0], y: ROADS[s.lane].pts[0][1] });
+const liveShips = () => S.ships.filter(s => s.state === 'unload' || s.state === 'beached');
+function canAfford(cost) { for (const k in cost) if (S.res[k] < cost[k]) return false; return true; }
+function sendSquad(type) {
+  if (S.phase !== 'ready' && S.phase !== 'raid') return;
+  const def = SAXON[type];
+  if (S.cool[type] > 0 || !canAfford(def.cost)) return;
+  for (const k in def.cost) S.res[k] -= def.cost[k];
+  S.cool[type] = def.cool;
+  const home = SITE[S.site], sq = S.id++;
+  for (let i = 0; i < def.n; i++) {
+    const a = (i / def.n) * Math.PI * 2;
+    S.fr.push({ id: S.id++, sq, k: type, guard: S.site, x: home.x + Math.cos(a) * 10, y: home.y + Math.sin(a) * 6, hp: def.hp, max: def.hp, cd: 0, face: 1, mv: false, hit: 0, think: 0, tgt: null });
+  }
+  toast(`${def.name} muster to defend ${home.name}`);
+}
+// Send the newest squad at the chosen place back to the farms: each soldier becomes a farmer again.
+function sendHome() {
+  if (S.phase !== 'ready') return;
+  const here = S.fr.filter(f => f.guard === S.site);
+  if (!here.length) return;
+  const sq = Math.max(...here.map(f => f.sq || 0));
+  const going = S.fr.filter(f => f.guard === S.site && (f.sq || 0) === sq);
+  S.fr = S.fr.filter(f => !going.includes(f));
+  S.res.peasants += going.length;
+  for (const f of going) S.fx.push({ kind: 'text', x: f.x, y: f.y - 30, text: '+1 farmer', col: '#c9a777', t: 0, T: 1.2 });
+  bumpChip('cP');
+  toast(`${SAXON[going[0].k].name} go home to the fields: +${going.length} farmer${going.length === 1 ? '' : 's'}`);
+}
+// soldiers who can't be fed: the levy goes first, sworn thegns last
+function starve(n) {
+  const order = { fyrd: 0, archer: 1, thegn: 2 };
+  const victims = S.fr.slice().sort((a, b) => order[a.k] - order[b.k]).slice(0, n);
+  S.fr = S.fr.filter(f => !victims.includes(f));
+  S.total.starved = (S.total.starved || 0) + victims.length;
+}
+// how far a raider still has to walk to reach what it is attacking
+const threat = v => ROADS[v.lane].total - v.d;
+// Basic intelligence: go for the raider closest to the place you were sent to guard.
+// If nobody is threatening it, help elsewhere; if no raiders are left, attack the longships; otherwise go home.
+function choose(f) {
+  const live = S.vk.filter(v => v.hp > 0);
+  const mine = live.filter(v => TARGET[v.lane] === f.guard);
+  const pool = mine.length ? mine : live;
+  if (pool.length) { let best = null, bs = Infinity; for (const v of pool) { const s = threat(v) + dist(v, f) * 0.15; if (s < bs) { bs = s; best = v; } } return { kind: 'vk', id: best.id }; }
+  const ships = liveShips();
+  if (ships.length) {
+    const sorted = ships.slice().sort((a, b) => (TARGET[a.lane] === f.guard ? 0 : 1) - (TARGET[b.lane] === f.guard ? 0 : 1) || dist(shipLanding(a), f) - dist(shipLanding(b), f));
+    return { kind: 'ship', id: sorted[0].id };
+  }
+  return { kind: 'home' };
+}
+function steer(f, tx, ty, speed, dt) {
+  let gx = tx, gy = ty;
+  if (Math.hypot(tx - f.x, ty - f.y) > 60) {
+    const a = nearestNode(f.x, f.y), b = nearestNode(tx, ty);
+    if (a !== b) { const nx = NAV.NX[a * NAV.n + b]; if (nx >= 0) { gx = NAV.nodes[nx][0]; gy = NAV.nodes[nx][1]; } }
+  }
+  const dx = gx - f.x, dy = gy - f.y, d = Math.hypot(dx, dy);
+  if (d < 1) return;
+  const step = Math.min(d, speed * dt);
+  f.x += dx / d * step; f.y += dy / d * step;
+  if (Math.abs(dx) > 0.5) f.face = dx > 0 ? 1 : -1;
+  f.mv = true;
+}
+function nearest(list, x, y, maxD) {
+  let best = null, bd = maxD;
+  for (const o of list) { if (o.hp <= 0) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function shoot(from, tgt, dmg, side, ship) {
+  S.proj.push({ x: from.x, y: from.y - 15, tid: tgt.id, side, dmg, ship: !!ship, lx: tgt.x, ly: tgt.y - 12, life: 2.5, ang: 0 });
+}
+function damage(u, amt) { u.hp -= amt; S.fx.push({ kind: 'hit', x: u.x + (Math.random() - .5) * 6, y: u.y - 13, t: 0, T: .25 }); }
+
+function update(dt) {
+  S.time += dt;
+  for (const k in S.cool) S.cool[k] = Math.max(0, S.cool[k] - dt);
+  if (S.phase === 'raid') {
+    S.raidT += dt;
+    while (S.launched < S.raid.length && S.raidT >= S.raid[S.launched].at) launchShip(S.raid[S.launched++]);
+  }
+
+  for (const s of S.ships) {
+    if (s.state === 'sail') {
+      s.t += dt; const e = easeOut(Math.min(1, s.t / s.T));
+      s.x = s.fx + (s.tx - s.fx) * e; s.y = s.fy + (s.ty - s.fy) * e;
+      if (s.t >= s.T) s.state = 'unload';
+    } else if (s.state === 'unload') {
+      s.cd -= dt;
+      if (s.cd <= 0 && s.crew.length) { spawnViking(s.crew[0] === 'a' ? 'bow' : 'bers', s.lane); s.crew = s.crew.slice(1); s.cd = 0.75; }
+      if (!s.crew.length) s.state = 'beached';
+    } else if (s.state === 'burning') { s.burn += dt; if (s.burn > 4) s.state = 'wreck'; }
+  }
+
+  // raiders follow their road to the priory or the town
+  for (const v of S.vk) {
+    if (v.hp <= 0) continue;
+    const def = VIKING[v.k], rage = v.k === 'bers' && v.hp < v.max * 0.5;
+    v.cd -= dt; v.hit = Math.max(0, v.hit - dt); v.mv = false;
+    if (v.k === 'bow') {
+      const tg = nearest(S.fr, v.x, v.y, def.range);
+      if (tg) { v.face = tg.x >= v.x ? 1 : -1; if (v.cd <= 0) { shoot(v, tg, def.dmg, 'vk'); v.cd = def.rate; } continue; }
+    } else {
+      const foe = nearest(S.fr, v.x, v.y, CONTACT);
+      if (foe) { v.face = foe.x >= v.x ? 1 : -1; if (v.cd <= 0) { damage(foe, def.dmg * (rage ? 1.5 : 1)); v.cd = def.rate / (rage ? 1.25 : 1); v.hit = .18; } continue; }
+    }
+    const R = ROADS[v.lane];
+    if (v.d >= R.total - 2) {
+      const tgt = TARGET[v.lane]; v.face = -1;
+      if (v.cd <= 0) {
+        const amt = def.dmg * (rage ? 1.5 : 1); v.cd = def.rate; v.hit = .18;
+        if (tgt === 'priory') S.priory = Math.max(0, S.priory - amt);
+        else if (!S.sacked) {
+          S.town = Math.max(0, S.town - amt);
+          const took = Math.min(1, S.res.gold) + Math.min(1, S.res.food);
+          S.res.gold = Math.max(0, S.res.gold - 1); S.res.food = Math.max(0, S.res.food - 1); S.stats.stolen += took;
+        }
+        S.fx.push({ kind: 'spark', x: v.x + (Math.random() - .5) * 20, y: v.y - 20 - Math.random() * 14, t: 0, T: .4 });
+      }
+      continue;
+    }
+    v.d = Math.min(R.total - 2, v.d + def.speed * (rage ? 1.35 : 1) * dt);
+    const p = placeOnRoad(v); v.face = p.dx >= 0 ? 1 : -1; v.mv = true;
+  }
+
+  // the town falls: raiders there load their plunder and leave
+  if (!S.sacked && S.town <= 0) {
+    S.sacked = true;
+    const lostF = Math.floor(S.res.food * .25), lostG = Math.floor(S.res.gold * .25), lostP = Math.min(3, S.res.peasants);
+    S.res.food -= lostF; S.res.gold -= lostG; S.res.peasants -= lostP;
+    S.stats.stolen += lostF + lostG;
+    S.vk = S.vk.filter(v => TARGET[v.lane] !== 'town');
+    toast(`Bamburgh plundered! Lost ${lostF} food, ${lostG} gold and ${lostP} peasants`);
+  }
+
+  // defenders think a few times a second, then act
+  for (const f of S.fr) {
+    if (f.hp <= 0) continue;
+    const def = SAXON[f.k];
+    f.cd -= dt; f.hit = Math.max(0, f.hit - dt); f.mv = false; f.think -= dt;
+    if (f.think <= 0) { f.tgt = choose(f); f.think = 0.4; }
+    if (f.k === 'archer') {
+      const tg = nearest(S.vk, f.x, f.y, def.range);
+      if (tg) { f.face = tg.x >= f.x ? 1 : -1; if (f.cd <= 0) { shoot(f, tg, def.dmg, 'fr'); f.cd = def.rate; } continue; }
+    } else {
+      const foe = nearest(S.vk, f.x, f.y, CONTACT);
+      if (foe) { f.face = foe.x >= f.x ? 1 : -1; if (f.cd <= 0) { damage(foe, def.dmg); f.cd = def.rate; f.hit = .18; } continue; }
+    }
+    const tg = f.tgt || { kind: 'home' };
+    if (tg.kind === 'vk') {
+      const v = S.vk.find(o => o.id === tg.id && o.hp > 0);
+      if (!v) { f.think = 0; continue; }
+      steer(f, v.x, v.y, def.speed, dt);
+    } else if (tg.kind === 'ship') {
+      const s = S.ships.find(o => o.id === tg.id && (o.state === 'unload' || o.state === 'beached'));
+      if (!s) { f.think = 0; continue; }
+      const land = shipLanding(s), reach = f.k === 'archer' ? def.range * .8 : 16;
+      if (Math.hypot(land.x - f.x, land.y - f.y) <= reach) {
+        f.face = s.x >= f.x ? 1 : -1;
+        if (f.cd <= 0) { f.cd = def.rate; f.hit = .18; if (f.k === 'archer') shoot(f, s, def.dmg, 'fr', true); else hitShip(s, def.dmg); }
+      } else steer(f, land.x, land.y, def.speed, dt);
+    } else {
+      const h = SITE[f.guard];
+      if (Math.hypot(h.x - f.x, h.y - f.y) > 22) steer(f, h.x, h.y, def.speed, dt);
+    }
+  }
+  // keep defenders from stacking on one spot
+  for (let i = 0; i < S.fr.length; i++) for (let j = i + 1; j < S.fr.length; j++) {
+    const a = S.fr[i], b = S.fr[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d > 0 && d < 11) { const push = (11 - d) * .25; a.x -= dx / d * push; a.y -= dy / d * push; b.x += dx / d * push; b.y += dy / d * push; }
+  }
+
+  for (const p of S.proj) {
+    let tgt = null;
+    if (p.ship) tgt = S.ships.find(o => o.id === p.tid && (o.state === 'unload' || o.state === 'beached'));
+    else tgt = (p.side === 'fr' ? S.vk : S.fr).find(o => o.id === p.tid && o.hp > 0);
+    if (tgt) { p.lx = tgt.x; p.ly = tgt.y - (p.ship ? 0 : 12); }
+    const dx = p.lx - p.x, dy = p.ly - p.y, d = Math.hypot(dx, dy), step = 440 * dt;
+    p.ang = Math.atan2(dy, dx); p.life -= dt;
+    if (d <= step + 2) { if (tgt) { if (p.ship) hitShip(tgt, p.dmg); else damage(tgt, p.dmg); } p.life = 0; }
+    else { p.x += dx / d * step; p.y += dy / d * step; }
+  }
+  S.proj = S.proj.filter(p => p.life > 0);
+
+  for (const v of S.vk) if (v.hp <= 0 && !v.dead) { v.dead = true; S.stats.slain++; addGold(VIKING[v.k].loot, v.x, v.y - 30); }
+  for (const f of S.fr) if (f.hp <= 0 && !f.dead) { f.dead = true; S.stats.lost++; S.fx.push({ kind: 'text', x: f.x, y: f.y - 32, text: 'fallen', col: '#c4ae88', t: 0, T: 1.1 }); }
+  S.vk = S.vk.filter(v => !v.dead);
+  S.fr = S.fr.filter(f => !f.dead);
+  for (const e of S.fx) e.t += dt;
+  S.fx = S.fx.filter(e => e.t < e.T);
+
+  if (S.phase === 'raid') {
+    if (S.priory <= 0) endSeason(false);
+    else if (S.launched === S.raid.length && S.ships.every(s => s.state !== 'sail' && s.state !== 'unload') && S.vk.length === 0) endSeason(true);
+  }
+}
+
+function statsHTML(items) { return items.map(([n, l]) => `<div><b>${n}</b><small>${l}</small></div>`).join(''); }
+function endSeason(survived) {
+  S.phase = survived ? 'done' : 'lost';
+  const standing = S.fr.length;
+  S.total.slain += S.stats.slain; S.total.ships += S.stats.ships; S.total.loot += S.stats.loot; if (S.sacked) S.total.sacked++;
+  const when = `${seasonName()} ${S.year}`;
+  if (survived) {
+    $('#endWho').textContent = `${when} · Raid over · Season ${S.played + 1} of ${LEVEL_SEASONS}`;
+    $('#endTitle').textContent = S.sacked ? 'The priory holds, but Bamburgh was plundered' : 'The Gospels are safe';
+    $('#endText').textContent = S.sacked
+      ? 'The monks keep copying, but the raiders carried off part of the king’s stores. Next season, think about which place needs you more.'
+      : `The raiders are beaten. The monks go back to their copying, and your troops stay at their posts. Next season they will eat ${S.fr.length * UPKEEP} food; you have ${S.res.food}.`;
+    $('#endStats').innerHTML = statsHTML([[S.stats.slain, 'Raiders slain'], [S.stats.ships, 'Ships burned'], [S.stats.loot, 'Gold taken'], [S.stats.lost, 'Defenders lost'], [standing, 'Still at their posts'], [S.res.peasants, 'Farmers']]);
+    $('#nextBtn').textContent = 'Next season';
+  } else {
+    $('#endWho').textContent = `${when} · The priory has fallen`;
+    $('#endTitle').textContent = 'Lost to the fire';
+    $('#endText').textContent = 'The raiders broke into the priory and set it alight. The Gospels of Lindisfarne are gone forever. Try sending troops to the priory sooner, and let Bamburgh take some losses if you must.';
+    $('#endStats').innerHTML = statsHTML([[S.stats.slain, 'Raiders slain'], [S.stats.lost, 'Defenders lost'], [S.raids, 'Raids survived']]);
+    $('#nextBtn').textContent = 'Start again';
+  }
+  setTimeout(() => { $('#endCard').hidden = false; }, 900);
+}
+function nextSeason() {
+  $('#endCard').hidden = true;
+  if (S.phase === 'lost' || S.phase === 'victory') { const sp = S.speed; S = newState(); S.speed = sp; S.phase = 'ready'; toast('Summer 793. Send troops now, or ring the bell when ready'); return; }
+  if (S.phase === 'done') S.raids++;
+  S.played++;
+  if (S.played >= LEVEL_SEASONS) { levelComplete(); return; }
+  S.season = (S.season + 1) % 4; if (S.season === 0) S.year++;
+  S.ships = []; S.vk = []; S.proj = []; S.fx = []; S.launched = 0; S.raidT = 0;
+  // the same troops stay at their posts, rested and healed, so each season carries on from the last
+  const count = { priory: 0, town: 0 };
+  for (const f of S.fr) {
+    const h = SITE[f.guard], i = count[f.guard]++, a = i * 2.4;
+    f.x = h.x + Math.cos(a) * (12 + i * 2); f.y = h.y + Math.sin(a) * (8 + i);
+    f.hp = f.max; f.tgt = null; f.think = 0; f.hit = 0; f.cd = 0; f.mv = false;
+  }
+  S.priory = Math.min(PRIORY_HP, S.priory + REPAIR.priory);
+  S.town = Math.min(TOWN_HP, S.town + REPAIR.town); S.sacked = false;
+  S.stats = { slain: 0, lost: 0, loot: 0, ships: 0, stolen: 0 };
+  beginSeason();
+}
+function levelComplete() {
+  S.phase = 'victory';
+  $('#endWho').textContent = `Spring ${S.year} · Three years have passed`;
+  $('#endTitle').textContent = 'Lindisfarne endures';
+  $('#endText').textContent = S.total.sacked
+    ? `The priory stood through three years of raids and the Gospels survived, though Bamburgh was plundered ${S.total.sacked} time${S.total.sacked === 1 ? '' : 's'}. The Chronicle will remember the monks of Holy Island kept their books.`
+    : 'The priory stood through three years of raids, and Bamburgh was never plundered. The Gospels of Lindisfarne survive for the generations to come.';
+  $('#endStats').innerHTML = statsHTML([[S.raids, 'Raids survived'], [S.total.slain, 'Raiders slain'], [S.total.ships, 'Ships burned'], [S.total.loot, 'Gold taken'], [S.fr.length, 'Troops standing']]);
+  $('#nextBtn').textContent = 'Play the level again';
+  $('#endCard').hidden = false;
+}
+function beginSeason() {
+  const sn = seasonName(), born = NEW_PEASANTS[sn];
+  // 1. farmers bring in the season's food
+  const grown = Math.round(S.res.peasants * YIELD[sn]);
+  S.res.food += grown;
+  // 2. the standing army eats; whoever can't be fed starves
+  const need = S.fr.length * UPKEEP;
+  let starved = 0;
+  if (S.res.food >= need) S.res.food -= need;
+  else { starved = Math.ceil((need - S.res.food) / UPKEEP); S.res.food = 0; starve(starved); }
+  const ate = need - starved * UPKEEP;
+  // 3. new children join the farms
+  S.res.peasants += born;
+  bumpChip('cF');
+  const starvedNote = starved ? ` ${starved} soldier${starved === 1 ? '' : 's'} starved for want of food.` : '';
+  if (sn === 'Winter') {
+    S.phase = 'winter';
+    $('#endWho').textContent = `Winter ${S.year} · Season ${S.played + 1} of ${LEVEL_SEASONS}`;
+    $('#endTitle').textContent = starved ? 'A hungry winter' : 'No raid this winter';
+    $('#endText').textContent = `The North Sea is too rough for longships, so the raiders stay home until spring. Nothing grows in winter, but your army still has to eat.${starvedNote}`;
+    $('#endStats').innerHTML = statsHTML([[ate, 'Food eaten by the army'], [starved, 'Starved'], [S.res.food, 'Food in store'], [S.res.peasants, 'Farmers'], [S.fr.length, 'Soldiers']]);
+    $('#nextBtn').textContent = 'On to spring';
+    $('#endCard').hidden = false;
+    return;
+  }
+  S.raid = genRaid(S.raids, sn);
+  S.phase = 'ready';
+  const babies = born ? `, ${born} new farmer${born === 1 ? '' : 's'}` : '';
+  toast(`${sn} ${S.year}: farmers grew +${grown} food${babies}, the army ate ${ate}.${starvedNote}`, starved ? 6000 : 4200);
+}
+
+/* ================== render ================== */
+function render() {
+  const k = scale * dpr;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (bg) ctx.drawImage(bg, 0, 0, cv.width, cv.height);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const t = S.time;
+  for (const s of S.ships) drawShip(ctx, s, t);
+  drawPriory(ctx, S.priory / PRIORY_HP, t, S.site === 'priory');
+  drawTown(ctx, S.town / TOWN_HP, t, S.site === 'town');
+  // on-map strength bars for the two places
+  for (const [key, hp, max, col, lbl] of [['priory', S.priory, PRIORY_HP, '#c2402f', 'Priory'], ['town', S.town, TOWN_HP, '#3b5fa8', 'Bamburgh']]) {
+    const p = key === 'priory' ? [430, 410] : [1060, 610];
+    ctx.fillStyle = 'rgba(18,13,9,.75)'; rrect(ctx, p[0] - 40, p[1], 80, 20, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(p[0] - 34, p[1] + 13, 68, 4);
+    ctx.fillStyle = col; ctx.fillRect(p[0] - 34, p[1] + 13, 68 * hp / max, 4);
+    ctx.fillStyle = '#f2e5c4'; ctx.font = '700 10px Signika, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(lbl, p[0], p[1] + 10);
+  }
+  const all = S.vk.map(u => [u, u.k]).concat(S.fr.map(u => [u, u.k]));
+  // one farmer figure for every two peasants, working the strips
+  const nFarm = Math.min(FARM_SLOTS.length, Math.ceil(S.res.peasants / 2));
+  for (let i = 0; i < nFarm; i++) {
+    const sl = FARM_SLOTS[i];
+    all.push([{ x: sl[0], y: sl[1], face: i % 2 ? 1 : -1, hp: 1, max: 1, mv: false, hit: Math.max(0, Math.sin(t * 2.2 + i * 1.7)) * 0.18, id: 900 + i }, 'farmer']);
+  }
+  all.sort((a, b) => a[0].y - b[0].y);
+  for (const [u, kind] of all) drawPerson(ctx, u, t, kind);
+  for (const p of S.proj) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang || 0);
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(5, 0); ctx.stroke();
+    ctx.fillStyle = '#c6ccd1'; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(4, -2.2); ctx.lineTo(4, 2.2); ctx.fill();
+    ctx.restore();
+  }
+  for (const e of S.fx) {
+    const f = e.t / e.T;
+    if (e.kind === 'hit') { ctx.fillStyle = `rgba(255,240,200,${1 - f})`; circ(ctx, e.x, e.y, 3 + f * 6); ctx.fill(); }
+    else if (e.kind === 'spark') { ctx.fillStyle = `rgba(242,160,58,${1 - f})`; circ(ctx, e.x, e.y - f * 12, 4 * (1 - f) + 1); ctx.fill(); }
+    else if (e.kind === 'coin') {
+      const up = Math.sin(Math.min(1, f * 1.6) * Math.PI / 2) * 26, a = f < .7 ? 1 : 1 - (f - .7) / .3;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#f2c13e'; ell(ctx, e.x, e.y - up, Math.max(1, 6 * Math.abs(Math.cos(e.t * 9))), 6); ctx.fill();
+      ctx.strokeStyle = '#8a5d14'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.font = '700 13px Signika, sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,8,.85)';
+      ctx.strokeText(e.text, e.x + 9, e.y - up + 4); ctx.fillStyle = '#f2c13e'; ctx.fillText(e.text, e.x + 9, e.y - up + 4);
+      ctx.globalAlpha = 1;
+    } else if (e.kind === 'text') {
+      ctx.globalAlpha = 1 - f; ctx.font = '700 12px Signika, sans-serif'; ctx.textAlign = 'center';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,8,.8)'; ctx.strokeText(e.text, e.x, e.y - f * 16);
+      ctx.fillStyle = e.col; ctx.fillText(e.text, e.x, e.y - f * 16); ctx.globalAlpha = 1;
+    }
+  }
+  if (S.paused && (S.phase === 'raid' || S.phase === 'ready')) {
+    ctx.fillStyle = 'rgba(10,7,5,.4)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#f2e5c4'; ctx.font = '40px "Uncial Antiqua", Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('Paused', W / 2, H / 2);
+  }
+}
+
+/* ================== UI ================== */
+const unitBtns = { fyrd: $('#uFyrd'), thegn: $('#uThegn'), archer: $('#uArcher') };
+let lastUI = '', lastGold = null;
+function bumpChip(id) { const el = $('#' + id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function syncUI() {
+  const r = S.res;
+  for (const k in unitBtns) { const c = S.cool[k]; unitBtns[k].querySelector('.cd').style.width = c > 0 ? (100 * c / SAXON[k].cool) + '%' : '0'; }
+  if (lastGold !== null && r.gold > lastGold) bumpChip('cG');
+  lastGold = r.gold;
+  const left = S.vk.length + S.ships.reduce((n, s) => n + s.crew.length, 0) + S.raid.slice(S.launched).reduce((n, p) => n + p.crew.length, 0);
+  const army = S.fr.length, hereN = S.fr.filter(f => f.guard === S.site).length;
+  const key = [r.peasants, r.food, r.gold, Math.round(S.priory), Math.round(S.town), S.phase, S.site, left, S.cool.fyrd > 0, S.cool.thegn > 0, S.cool.archer > 0, S.season, S.year, S.played, army, hereN].join('|');
+  if (key === lastUI) return;
+  lastUI = key;
+  $('#rP').textContent = r.peasants; $('#rF').textContent = r.food; $('#rG').textContent = r.gold;
+  $('#rA').textContent = army;
+  $('#rAx').textContent = army ? `army · eats ${army * UPKEEP}` : 'army';
+  $('#cF').classList.toggle('warn', army * UPKEEP > r.food);
+  const hb = $('#homeBtn');
+  hb.disabled = S.phase !== 'ready' || !hereN;
+  $('#homeSub').textContent = S.phase === 'raid' ? 'not during a raid' : hereN ? `from ${S.site === 'priory' ? 'the priory' : 'Bamburgh'}, back to farming` : 'no soldiers here';
+  $('#hpPri').style.width = (100 * S.priory / PRIORY_HP) + '%';
+  $('#hpTwn').style.width = (100 * S.town / TOWN_HP) + '%';
+  $('#season').firstChild.textContent = `${seasonName()} ${S.year}`;
+  $('#season small').textContent = `Season ${Math.min(S.played + 1, LEVEL_SEASONS)} of ${LEVEL_SEASONS}`;
+  const live = S.phase === 'ready' || S.phase === 'raid';
+  for (const k in unitBtns) unitBtns[k].disabled = !live || S.cool[k] > 0 || !canAfford(SAXON[k].cost);
+  const bell = $('#bellBtn');
+  if (S.phase === 'raid') { bell.disabled = true; bell.textContent = `${left} raider${left === 1 ? '' : 's'} left`; }
+  else { bell.disabled = S.phase !== 'ready'; bell.textContent = 'Ring the bell'; }
+  $('#siteP').setAttribute('aria-pressed', S.site === 'priory');
+  $('#siteT').setAttribute('aria-pressed', S.site === 'town');
+}
+let toastT = 0;
+function toast(msg, ms) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 2600); }
+
+function setSite(s) { S.site = s; syncUI(); }
+$('#siteP').addEventListener('click', () => setSite('priory'));
+$('#siteT').addEventListener('click', () => setSite('town'));
+for (const k in unitBtns) unitBtns[k].addEventListener('click', () => sendSquad(k));
+$('#homeBtn').addEventListener('click', sendHome);
+$('#bellBtn').addEventListener('click', () => { if (S.phase === 'ready') { S.phase = 'raid'; S.raidT = 0; toast('The bell rings. Sails on the horizon!'); } });
+$('#speedBtn').addEventListener('click', e => { S.speed = S.speed === 1 ? 2 : 1; e.currentTarget.textContent = S.speed + '×'; e.currentTarget.setAttribute('aria-pressed', S.speed === 2); });
+$('#pauseBtn').addEventListener('click', togglePause);
+function togglePause() { S.paused = !S.paused; const b = $('#pauseBtn'); b.textContent = S.paused ? 'Play' : 'Pause'; b.setAttribute('aria-pressed', S.paused); }
+$('#startBtn').addEventListener('click', () => { $('#intro').hidden = true; S.phase = 'ready'; toast('Summer 793. Send troops now, or ring the bell when ready'); });
+$('#nextBtn').addEventListener('click', nextSeason);
+
+// tap the priory or Bamburgh on the map to choose where troops go
+let down = null;
+cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+cv.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) { down = null; return; }
+  down = null;
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
+  if (Math.hypot(x - 430, y - 350) < 90) { setSite('priory'); toast('Troops will defend the priory'); }
+  else if (Math.hypot(x - 1030, y - 620) < 110) { setSite('town'); toast('Troops will defend Bamburgh'); }
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('keydown', e => {
+  if (e.key === '1') sendSquad('fyrd');
+  else if (e.key === '2') sendSquad('thegn');
+  else if (e.key === '3') sendSquad('archer');
+  else if (e.key === 'q' || e.key === 'Q') setSite('priory');
+  else if (e.key === 'w' || e.key === 'W') setSite('town');
+  else if (e.key === 'h' || e.key === 'H' || e.key === '4') sendHome();
+  else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') togglePause();
+  else if (e.key === ' ' && S.phase === 'ready') { e.preventDefault(); $('#bellBtn').click(); }
+});
+
+function drawPortraits() {
+  document.querySelectorAll('canvas[data-u]').forEach(c => {
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    g.save(); g.scale(c.width / 44 / UNIT_SCALE, c.height / 44 / UNIT_SCALE); g.translate(22 * UNIT_SCALE, 0);
+    drawPerson(g, { x: 0, y: 42 * UNIT_SCALE, face: 1, hp: 1, max: 1, mv: false, hit: 0, id: 0 }, 0, c.dataset.u);
+    g.restore();
+  });
+}
+
+/* ================== loop ================== */
+let last = performance.now();
+let errShown = false;
+function frame(now) {
+  requestAnimationFrame(frame);            // keep the loop alive even if a frame fails
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  try {
+    if (!S.paused && S.phase !== 'intro' && S.phase !== 'winter' && S.phase !== 'victory') {
+      let step = dt * S.speed;
+      while (step > 0) { const s = Math.min(step, 1 / 60); update(s); step -= s; }
+    } else S.time += dt;
+  } catch (e) { if (!errShown) { errShown = true; console.error(e); } }
+  try { if (!bg) fit(); render(); syncUI(); } catch (e) { if (!errShown) { errShown = true; console.error(e); } }
+}
+function start(data) {
+  // only carry a game across an update if it was saved by this same version of the code
+  S = (data && data.v === SAVE_VERSION && data.S && Array.isArray(data.S.raid)) ? data.S : newState();
+  if (S.phase !== 'intro') $('#intro').hidden = true;
+  if (S.phase === 'done' || S.phase === 'lost' || S.phase === 'winter' || S.phase === 'victory') $('#endCard').hidden = false;
+  fit(); drawPortraits();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ S, v: SAVE_VERSION }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</body></html>
