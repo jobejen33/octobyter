@@ -103,6 +103,12 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .stats small{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 
+.lvls{display:flex;gap:8px;margin-bottom:14px}
+.lvl{flex:1;min-height:48px;padding:6px 10px;border-radius:9px;border:1px solid #6d5135;background:var(--wood-lo);font-weight:700;color:var(--muted);line-height:1.15}
+.lvl em{display:block;font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ff9a86;margin-top:2px}
+.lvl[aria-pressed="true"]{background:linear-gradient(180deg,#e8c36a,#c99a34);color:#2a1c0c;border-color:#f2d68c}
+.lvl[aria-pressed="true"] em{color:#7a1f14}
+.btn.alt{margin-left:8px;border-color:#c08a48;background:linear-gradient(180deg,#5c4026,#4a321d)}
 @media (orientation:landscape) and (max-height:520px){
   #app{grid-template-rows:minmax(0,1fr);grid-template-columns:150px minmax(0,1fr) 190px}
   .top{flex-direction:column;align-items:stretch;flex-wrap:nowrap;border-bottom:0;border-right:2px solid var(--brass);overflow-y:auto;padding-right:8px}
@@ -130,8 +136,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
       <span class="chip" id="cA" title="Standing army: every soldier eats 1 food each season. With no food, they starve."><i class="ar">A</i><b id="rA">0</b><span id="rAx">army</span></span>
     </div>
     <div class="sites">
-      <div class="site"><b>Priory</b><div class="bar"><div class="pri" id="hpPri"></div></div></div>
-      <div class="site"><b>Bamburgh</b><div class="bar"><div class="twn" id="hpTwn"></div></div></div>
+      <div class="site"><b id="lblA">Priory</b><div class="bar"><div class="pri" id="hpPri"></div></div></div>
+      <div class="site"><b id="lblB">Bamburgh</b><div class="bar"><div class="twn" id="hpTwn"></div></div></div>
     </div>
     <div class="tools">
       <button class="icon" id="speedBtn" aria-pressed="false" title="Speed">1×</button>
@@ -146,17 +152,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
     <div class="over" id="intro">
       <div class="card">
-        <div class="who">Alfred, King of Wessex, keeper of the Chronicle</div>
-        <h1>Lindisfarne, 793</h1>
-        <p class="quote">The Chronicle I ordered written tells of dread signs over Northumbria that year: great whirlwinds, flashes of lightning, and fiery dragons seen in the sky. Then heathen men came by sea to Holy Island, where the monks keep the Gospels of Lindisfarne.</p>
-        <p>You must guard two places. The priory on Holy Island holds the Gospels: if it burns, they are lost forever and the level is over. Bamburgh, the king's fortress down the coast, holds your stores: if it is plundered, you lose food, gold and peasants.</p>
-        <ul>
-          <li>Hold out for three years (12 seasons). Each season your farmers grow food, with the big harvest in autumn. There is at most one raid a season, and none in winter.</li>
-          <li>Every soldier comes from your farmers and eats 1 food each season. If the food runs out, soldiers starve. Send a squad home and they go back to farming.</li>
-          <li>Choose where to send troops: the Priory or Bamburgh. They head for the raider closest to that place on their own.</li>
-          <li>With no raiders left, your troops attack the beached longships. Burn one for its gold and food.</li>
-          <li>Every raider slain drops a little gold. Your troops stay at their posts from season to season, so losses carry over.</li>
-        </ul>
+        <div class="lvls" role="group" aria-label="Choose a level"><button class="lvl" data-l="lindisfarne" aria-pressed="true">Lindisfarne · 793</button><button class="lvl" data-l="york" aria-pressed="false">York · 866<em>Harder</em></button></div>
+        <div id="introBody"></div>
         <button class="btn" id="startBtn">Begin the season</button>
       </div>
     </div>
@@ -167,7 +164,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
         <h2 id="endTitle"></h2>
         <p id="endText"></p>
         <div class="stats" id="endStats"></div>
-        <button class="btn" id="nextBtn">Next season</button>
+        <button class="btn" id="nextBtn">Next season</button><button class="btn alt" id="menuBtn">Choose a level</button>
       </div>
     </div>
   </main>
@@ -192,18 +189,20 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 'use strict';
 /* ================== tuning: everything worth tweaking lives here ================== */
 const W = 1280, H = 720;
-const START = { peasants: 20, food: 60, gold: 50, year: 793, season: 1 };
-const PRIORY_HP = 400, TOWN_HP = 300;
+let START = { peasants: 20, food: 60, gold: 50, year: 793, season: 1 };
+let PRIORY_HP = 400, TOWN_HP = 300;
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const YIELD = { Spring: 0.5, Summer: 1, Autumn: 3, Winter: 0 };      // food each farmer grows per season
 const UPKEEP = 1;                                                      // food each soldier eats per season
 const NEW_PEASANTS = { Spring: 3, Summer: 0, Autumn: 1, Winter: 0 };
-const REPAIR = { priory: 60, town: 100 };                              // between seasons
+let REPAIR = { priory: 60, town: 100 };                              // between seasons
 const UNIT_SCALE = 0.8, CONTACT = 18;
 const VIKING = {
   bers: { name: 'Berserker', hp: 60, speed: 46, dmg: 8, rate: 0.85, loot: 3 },         // rages below half health
   bow:  { name: 'Bowman',    hp: 38, speed: 36, dmg: 5, rate: 1.6, range: 140, loot: 2 },
+  shield: { name: 'Shield-wall', hp: 120, speed: 30, dmg: 9, rate: 1.1, loot: 4 },     // arrows do half damage
 };
+const CREW = { a: 'bow', b: 'bers', s: 'shield' };
 const SAXON = {
   fyrd:   { name: 'Fyrd',   n: 3, hp: 62,  dmg: 8,  rate: 0.9, speed: 52, cost: { peasants: 3, food: 6 },          cool: 4 },
   thegn:  { name: 'Thegns', n: 2, hp: 140, dmg: 15, rate: 1.0, speed: 48, cost: { peasants: 2, gold: 20, food: 4 }, cool: 8 },
@@ -212,7 +211,7 @@ const SAXON = {
 const SHIP_HP = 300, SHIP_LOOT = 15, SHIP_FOOD = 12;     // a burned longship gives up gold and its food stores
 const LEVEL_SEASONS = 12;                                 // three years per level
 // The first raid is fixed so it teaches the choice: one ship for the priory, one for the town.
-const FIRST_RAID = [
+let FIRST_RAID = [
   { at: 0,  lane: 'N', crew: 'bbabbab' },
   { at: 24, lane: 'B', crew: 'bbab' },
 ];
@@ -225,18 +224,18 @@ const T = p => [Math.round(p[0] * 0.62 + 30), Math.round(p[1] * 0.62 + 8)];
 const COAST = [[140,292],[210,266],[310,252],[410,244],[490,222],[560,176],[640,138],[730,112],[830,98],[930,104],[1030,124],[1100,160],[1140,215],[1150,280],[1140,350],[1110,420],[1068,482],[1020,535],[980,580],[950,618],[922,636],[890,622],[862,594],[818,582],[778,598],[738,620],[690,632],[630,630],[575,612],[528,578],[500,530],[488,460],[478,390],[452,338],[390,324],[300,322],[210,318]].map(T);
 const MAINLAND = [[0,0],[34,0],[50,120],[30,260],[66,430],[210,530],[430,580],[640,590],[780,604],[880,616],[960,612],[1010,585],[1080,578],[1150,578],[1210,562],[1280,546],[1280,720],[0,720]];
 const SANDS = [[0,0],[150,0],[140,170],[220,240],[430,400],[520,450],[700,500],[840,570],[930,610],[760,660],[0,660]];
-const ROAD_CTRL = {
+let ROAD_CTRL = {
   N: [[790,110],[790,130],[772,196],[724,252],[730,330],[694,400],[702,468],[684,540]].map(T),
   E: [[1150,300],[1128,302],[1060,310],[1000,345],[930,334],[870,382],[812,430],[750,468],[702,490],[684,540]].map(T),
   B: [[1188,560],[1160,590],[1110,618],[1050,636],[992,646]],
 };
-const TARGET = { N: 'priory', E: 'priory', B: 'town' };
-const LANDING = { N: 'the north beach of Holy Island', E: 'the east shore of Holy Island', B: 'the beach below Bamburgh' };
-const SHIPS = { N: { from: [520,-150], to: [520,28] }, E: { from: [1340,196], to: [792,196] }, B: { from: [1410,330], to: [1228,512] } };
+let TARGET = { N: 'priory', E: 'priory', B: 'town' };
+let LANDING = { N: 'the north beach of Holy Island', E: 'the east shore of Holy Island', B: 'the beach below Bamburgh' };
+let SHIPS = { N: { from: [520,-150], to: [520,28] }, E: { from: [1340,196], to: [792,196] }, B: { from: [1410,330], to: [1228,512] } };
 const SANDS_ROUTE = [[454,343],[462,380],[478,412],[560,468],[680,522],[800,592],[900,628],[992,646]];   // low-tide crossing
 // where farmers are drawn working the strips: four on the island, eight in the fields below Bamburgh
-const FARM_SLOTS = [[390,212],[404,228],[418,210],[432,226],[709,640],[731,662],[753,642],[775,664],[709,676],[753,678],[731,626],[775,628]];
-const SITE = { priory: { x: 454, y: 343, draw: [430, 372], name: 'the priory' }, town: { x: 992, y: 646, draw: [1060, 580], name: 'Bamburgh' } };
+let FARM_SLOTS = [[390,212],[404,228],[418,210],[432,226],[709,640],[731,662],[753,642],[775,664],[709,676],[753,678],[731,626],[775,628]];
+let SITE = { priory: { x: 454, y: 343, draw: [430, 372], name: 'the priory' }, town: { x: 992, y: 646, draw: [1060, 580], name: 'Bamburgh' } };
 
 /* ================== helpers ================== */
 const $ = s => document.querySelector(s);
@@ -270,15 +269,18 @@ function cr(pts, n, closed) {
   return o;
 }
 const INK = 'rgba(28,18,10,.85)';
-const SAVE_VERSION = 5;
+const SAVE_VERSION = 6;
 // rounded rectangle that works on older iPhones too (no ctx.roundRect)
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
 const ROADS = {};
-for (const k in ROAD_CTRL) {
-  const pts = cr(ROAD_CTRL[k], 8, false), L = [0];
-  for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  ROADS[k] = { pts, L, total: L[L.length - 1] };
+function buildRoads() {
+  for (const k in ROADS) delete ROADS[k];
+  for (const k in ROAD_CTRL) {
+    const pts = cr(ROAD_CTRL[k], 8, false), L = [0];
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    ROADS[k] = { pts, L, total: L[L.length - 1] };
+  }
 }
 const SANDS_PTS = cr(SANDS_ROUTE, 6, false);
 function at(k, d) {
@@ -292,10 +294,11 @@ function at(k, d) {
 function placeOnRoad(u) { const p = at(u.lane, u.d); u.x = p.x - p.dy * u.off; u.y = p.y + p.dx * u.off; return p; }
 
 // A small road network so troops can find their way anywhere: island roads, the Bamburgh road and the sands crossing.
-const NAV = (() => {
+let NAV = null;
+function buildNav(lines) {
   const nodes = [], edges = [];
   const idx = p => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i][0] - p[0], nodes[i][1] - p[1]) < 9) return i; nodes.push(p); return nodes.length - 1; };
-  for (const line of [ROADS.N.pts, ROADS.E.pts, ROADS.B.pts, SANDS_PTS]) {
+  for (const line of lines) {
     let prev = -1, last = null;
     line.forEach((p, i) => {
       if (last && i < line.length - 1 && Math.hypot(p[0] - last[0], p[1] - last[1]) < 14) return;
@@ -307,13 +310,335 @@ const NAV = (() => {
   for (const [a, b] of edges) { const w = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]); D[a * n + b] = D[b * n + a] = w; NX[a * n + b] = b; NX[b * n + a] = a; }
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const dik = D[i * n + k]; if (dik === Infinity) continue; for (let j = 0; j < n; j++) { const v = dik + D[k * n + j]; if (v < D[i * n + j]) { D[i * n + j] = v; NX[i * n + j] = NX[i * n + k]; } } }
   return { nodes, n, NX };
-})();
+}
 function nearestNode(x, y) { let b = 0, bd = Infinity; for (let i = 0; i < NAV.n; i++) { const d = Math.hypot(NAV.nodes[i][0] - x, NAV.nodes[i][1] - y); if (d < bd) { bd = d; b = i; } } return b; }
+
+/* ================== levels ================== */
+// Each level brings its own map, the two places to defend, the roads raiders take and its own words.
+// Inside the code the place that must not fall is always 'priory' and the stores are always 'town'.
+let LV = null;
+const LEVELS = {};
+LEVELS.lindisfarne = {
+  key: 'lindisfarne', labelA: 'Priory', labelB: 'Bamburgh', mapName: 'Map of Lindisfarne and Bamburgh',
+  START, REPAIR, FIRST_RAID, ROAD_CTRL, TARGET, LANDING, SHIPS, SITE, FARM_SLOTS,
+  hpA: 400, hpB: 300, shipScale: .75,
+  extraNav: [SANDS_PTS],
+  bars: [[430, 410], [1060, 610]], tap: [[430, 350, 90], [1030, 620, 110]],
+  paint: g => paintLindisfarne(g), drawA: (g, h, t, s) => drawPriory(g, h, t, s), drawB: (g, h, t, s) => drawTown(g, h, t, s),
+  intro: `<div class="who">Alfred, King of Wessex, keeper of the Chronicle</div>
+        <h1>Lindisfarne, 793</h1>
+        <p class="quote">The Chronicle I ordered written tells of dread signs over Northumbria that year: great whirlwinds, flashes of lightning, and fiery dragons seen in the sky. Then heathen men came by sea to Holy Island, where the monks keep the Gospels of Lindisfarne.</p>
+        <p>You must guard two places. The priory on Holy Island holds the Gospels: if it burns, they are lost forever and the level is over. Bamburgh, the king's fortress down the coast, holds your stores: if it is plundered, you lose food, gold and peasants.</p>
+        <ul>
+          <li>Hold out for three years (12 seasons). Each season your farmers grow food, with the big harvest in autumn. There is at most one raid a season, and none in winter.</li>
+          <li>Every soldier comes from your farmers and eats 1 food each season. If the food runs out, soldiers starve. Send a squad home and they go back to farming.</li>
+          <li>Choose where to send troops: the Priory or Bamburgh. They head for the raider closest to that place on their own.</li>
+          <li>With no raiders left, your troops attack the beached longships. Burn one for its gold and food.</li>
+          <li>Every raider slain drops a little gold. Your troops stay at their posts from season to season, so losses carry over.</li>
+        </ul>`,
+  txt: {
+    winTitle: sk => sk ? 'The priory holds, but Bamburgh was plundered' : 'The Gospels are safe',
+    winText: sk => sk
+      ? 'The monks keep copying, but the raiders carried off part of the king’s stores. Next season, think about which place needs you more.'
+      : `The raiders are beaten. The monks go back to their copying, and your troops stay at their posts. Next season they will eat ${S.fr.length * UPKEEP} food; you have ${S.res.food}.`,
+    fallen: 'The priory has fallen', loseTitle: 'Lost to the fire',
+    loseText: 'The raiders broke into the priory and set it alight. The Gospels of Lindisfarne are gone forever. Try sending troops to the priory sooner, and let Bamburgh take some losses if you must.',
+    doneTitle: 'Lindisfarne endures',
+    doneText: n => n
+      ? `The priory stood through three years of raids and the Gospels survived, though Bamburgh was plundered ${n} time${n === 1 ? '' : 's'}. The Chronicle will remember the monks of Holy Island kept their books.`
+      : 'The priory stood through three years of raids, and Bamburgh was never plundered. The Gospels of Lindisfarne survive for the generations to come.',
+    winter: 'The North Sea is too rough for longships, so the raiders stay home until spring. Nothing grows in winter, but your army still has to eat.',
+  },
+};
+
+/* ---------- York, 866: Eoforwic between the Ouse and the Foss ---------- */
+// The Ouse runs north-west to south; the Foss comes down from the north-east and joins it below the city.
+// The Minster stands inside the old Roman fortress; the market (the wic) sits between the rivers to the south.
+const OUSE = [[330,-30],[345,60],[380,150],[430,240],[470,330],[500,420],[530,510],[560,600],[585,680],[600,760]];
+const FOSS = [[1020,-30],[1000,60],[960,150],[930,250],[910,350],[880,450],[820,540],[720,600],[620,640],[568,640]];
+const FORT = { x0: 525, y0: 115, x1: 775, y1: 285 };
+const YORK_STREET = [[650,235],[628,258],[605,285],[630,340],[655,410],[690,480]];   // Minster to market through the south gate
+LEVELS.york = {
+  key: 'york', labelA: 'Minster', labelB: 'Market', mapName: 'Map of York between the rivers Ouse and Foss',
+  START: { peasants: 28, food: 80, gold: 70, year: 866, season: 2 },
+  REPAIR: { priory: 70, town: 110 },
+  hpA: 500, hpB: 360, shipScale: .55,
+  FIRST_RAID: [
+    { at: 0,  lane: 'O', crew: 'bbabb' },
+    { at: 14, lane: 'F', crew: 'bbab' },
+    { at: 30, lane: 'E', crew: 'bbsbabb' },
+  ],
+  ROAD_CTRL: {
+    O: [[535,425],[545,390],[560,350],[585,315],[605,285],[628,258],[650,235]],                                    // Ouse staithe to the Minster
+    E: [[1180,240],[1100,250],[1020,245],[945,240],[870,230],[775,215],[720,225],[650,235]],                       // road from the east, over the Foss, in at the east gate
+    F: [[868,395],[835,415],[800,440],[760,458],[725,470],[690,480]],                                              // Foss landing to the market
+    S: [[120,590],[200,555],[280,510],[350,460],[420,410],[460,388],[515,365],[545,395],[590,430],[640,460],[690,480]],   // Tadcaster road, Micklegate, the Ouse bridge
+  },
+  TARGET: { O: 'priory', E: 'priory', F: 'town', S: 'town' },
+  LANDING: { O: 'the Ouse staithe', E: 'the road from the east', F: 'the Foss landing', S: 'the Tadcaster road' },
+  SHIPS: {
+    O: { T: 7, path: [[606,790],[588,700],[562,610],[533,520],[505,432]] },
+    F: { T: 10, path: [[612,790],[594,700],[582,655],[640,632],[720,600],[815,545],[872,462],[898,392]] },
+    E: { T: 6, camp: true, path: [[1330,250],[1215,232]] },
+    S: { T: 6, camp: true, path: [[-50,650],[82,612]] },
+  },
+  SITE: { priory: { x: 650, y: 235, draw: [650, 222], name: 'the Minster' }, town: { x: 690, y: 480, draw: [708, 476], name: 'the market' } },
+  FARM_SLOTS: [[258,250],[280,268],[302,250],[258,292],[280,308],[302,292],[1052,382],[1074,400],[1096,382],[1118,400],[1052,424],[1096,424]],
+  extraNav: [YORK_STREET],
+  bars: [[650, 86], [700, 504]], tap: [[650, 200, 95], [700, 472, 75]],
+  paint: g => paintYork(g), drawA: (g, h, t, s) => drawMinster(g, h, t, s), drawB: (g, h, t, s) => drawMarket(g, h, t, s),
+  genRaid(n, season) {
+    const R = Math.random, order = ['O', 'F', 'E', 'S'].sort(() => R() - .5);
+    const bands = 2 + (n >= 2 ? 1 : 0) + (n >= 4 && R() < .6 ? 1 : 0);
+    const shieldP = Math.min(.24, .06 + n * .03), out = [];
+    for (let i = 0; i < bands; i++) {
+      const lane = order[i % 4], land = lane === 'E' || lane === 'S';
+      const size = 5 + Math.min(7, n) + Math.floor(R() * 3) + (land ? 2 : 0) - (season === 'Spring' ? 1 : 0);
+      let crew = ''; for (let j = 0; j < size; j++) { const r = R(); crew += r < .26 ? 'a' : r < .26 + shieldP ? 's' : 'b'; }
+      out.push({ at: i * (16 + Math.floor(R() * 10)), lane, crew });
+    }
+    return out;
+  },
+  intro: `<div class="who">Alfred, King of Wessex, keeper of the Chronicle</div>
+        <h1>York, 866</h1>
+        <p class="quote">The Chronicle tells how a great heathen army came to the land of the English. They wintered in East Anglia and took horses there, then crossed the Humber to York, at a time when the Northumbrians were fighting among themselves over who should be king.</p>
+        <p>You must guard two places in Eoforwic. The Minster of St Peter stands inside the old Roman fortress and holds Alcuin’s great library: if it burns, the level is over. The market between the rivers holds your stores: if it is plundered, you lose food, gold and farmers.</p>
+        <ul>
+          <li>This stand is harder. Raiders come four ways: longships up the Ouse and up the Foss, and war bands marching in on the road from the east and on the Tadcaster road over the Ouse bridge.</li>
+          <li>Two roads lead to the Minster and two to the market, so one squad at each place is not enough.</li>
+          <li>War bands make camp at the edge of the map. Burn a camp, like a longship, for its gold and food.</li>
+          <li>New enemy: the shield-wall. Slow and tough, and arrows do only half damage to them. Send thegns.</li>
+          <li>Hold out for three years (12 seasons), with the same farming and food rules as Lindisfarne.</li>
+        </ul>`,
+  txt: {
+    winTitle: sk => sk ? 'The Minster holds, but the market was plundered' : 'The Minster stands',
+    winText: sk => sk
+      ? 'The library is safe, but the raiders carried off part of the city’s stores. Next season, think about which roads need you most.'
+      : `The raiders are beaten and the Great Army pulls back. Your troops stay at their posts. Next season they will eat ${S.fr.length * UPKEEP} food; you have ${S.res.food}.`,
+    fallen: 'The Minster has fallen', loseTitle: 'York is lost',
+    loseText: 'The raiders broke into the old fortress and set the Minster alight, and Alcuin’s library is gone. The real Northumbrians lost York because they were divided. Keep a strong guard at the Minster, where two roads meet, and send thegns against the shield-wall.',
+    doneTitle: 'Eoforwic holds',
+    doneText: n => (n
+      ? `The Minster stood for three years, though the market was plundered ${n} time${n === 1 ? '' : 's'}.`
+      : 'The Minster stood for three years and the market was never plundered.')
+      + ' In the real story the Great Army took York on All Saints’ Day, 1 November 866. The next spring the rival kings Osberht and Ælla joined forces to win it back, and both fell. You held the city they lost.',
+    winter: 'The Great Army sits in its winter camps and the roads are deep in mud, so no one attacks until spring. Nothing grows in winter, but your army still has to eat.',
+  },
+};
+
+function applyLevel(key) {
+  LV = LEVELS[key] || LEVELS.lindisfarne;
+  ({ START, REPAIR, FIRST_RAID, ROAD_CTRL, TARGET, LANDING, SHIPS, SITE, FARM_SLOTS } = LV);
+  PRIORY_HP = LV.hpA; TOWN_HP = LV.hpB;
+  buildRoads();
+  NAV = buildNav(Object.keys(ROADS).map(k => ROADS[k].pts).concat(LV.extraNav));
+  bg = null;
+  $('#lblA').textContent = LV.labelA; $('#lblB').textContent = LV.labelB;
+  $('#siteP').textContent = LV.labelA; $('#siteT').textContent = LV.labelB;
+  $('#cv').setAttribute('aria-label', LV.mapName);
+  document.title = LV.key === 'york' ? 'York 866' : 'Lindisfarne 793';
+}
+
+function river(g, pts, w) {
+  const p = cr(pts, 8, false);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  poly(g, p, false); g.strokeStyle = '#557a3c'; g.lineWidth = w + 16; g.stroke();
+  poly(g, p, false); g.strokeStyle = '#b9a874'; g.lineWidth = w + 8; g.stroke();
+  poly(g, p, false); g.strokeStyle = '#2d6a80'; g.lineWidth = w; g.stroke();
+  poly(g, p, false); g.strokeStyle = 'rgba(120,180,200,.35)'; g.lineWidth = w * .35; g.setLineDash([14, 22]); g.stroke(); g.setLineDash([]);
+}
+function bridge(g, a, b, w) {
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  g.save(); g.translate(a[0], a[1]); g.rotate(ang);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, -w / 2 + 3, len, w);
+  g.fillStyle = '#8a6440'; g.fillRect(0, -w / 2, len, w);
+  g.strokeStyle = 'rgba(40,25,15,.45)'; g.lineWidth = 1;
+  for (let x = 4; x < len; x += 6) { g.beginPath(); g.moveTo(x, -w / 2); g.lineTo(x, w / 2); g.stroke(); }
+  g.strokeStyle = '#5b3e24'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -w / 2); g.lineTo(len, -w / 2); g.moveTo(0, w / 2); g.lineTo(len, w / 2); g.stroke();
+  g.restore();
+}
+function paintYork(g) {
+  const R = rng(866);
+  const land = g.createLinearGradient(0, 0, W, H);
+  land.addColorStop(0, '#7b9b56'); land.addColorStop(1, '#69894a');
+  g.fillStyle = land; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 1500; i++) { const x = R() * W, y = R() * H; g.strokeStyle = R() < .5 ? 'rgba(50,85,35,.32)' : 'rgba(170,200,110,.32)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + R() * 3 - 1.5, y - 3 - R() * 3); g.stroke(); }
+  // marshy ground along the Foss
+  for (let i = 0; i < 26; i++) { const p = FOSS[1 + Math.floor(R() * 5)], x = p[0] + 25 + R() * 60, y = p[1] + (R() - .5) * 70; g.fillStyle = 'rgba(80,115,100,.32)'; ell(g, x, y, 10 + R() * 16, 3 + R() * 3); g.fill(); }
+  // strip fields: west of the Ouse and east of the Foss
+  for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#a7a05a' : '#8f9a4e'; g.save(); g.translate(240 + i * 16, 270); g.rotate(-.05); g.fillRect(0, -42, 15, 84); g.restore(); }
+  for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#a7a05a' : '#8f9a4e'; g.save(); g.translate(1034 + i * 16, 402); g.rotate(.05); g.fillRect(0, -40, 15, 80); g.restore(); }
+  // the Forest of Galtres to the north, and woods around the edges
+  const trees = [];
+  for (let i = 0; i < 46; i++) trees.push([20 + R() * 285, 18 + R() * 170, .7 + R() * .25]);
+  for (let i = 0; i < 18; i++) trees.push([1050 + R() * 210, 20 + R() * 160, .7 + R() * .2]);
+  for (let i = 0; i < 14; i++) trees.push([930 + R() * 330, 560 + R() * 140, .7 + R() * .2]);
+  for (let i = 0; i < 9; i++) trees.push([190 + R() * 250, 630 + R() * 80, .7 + R() * .2]);
+  trees.sort((a, b) => a[1] - b[1]).forEach(t => tree(g, t[0], t[1], t[2]));
+  // rivers
+  river(g, FOSS, 26);
+  river(g, OUSE, 50);
+  // the old Roman fortress: ground inside, then the walls
+  const F = FORT;
+  g.fillStyle = 'rgba(205,190,150,.35)'; g.fillRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0);
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 12; g.strokeRect(F.x0 + 3, F.y0 + 4, F.x1 - F.x0, F.y1 - F.y0);
+  g.strokeStyle = '#8f8676'; g.lineWidth = 12; g.strokeRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0);
+  g.strokeStyle = '#b5ab97'; g.lineWidth = 6; g.strokeRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0);
+  g.fillStyle = '#8f8676';
+  for (let x = F.x0 + 8; x < F.x1; x += 12) { g.fillRect(x, F.y0 - 9, 6, 4); g.fillRect(x, F.y1 + 5, 6, 4); }
+  for (let y = F.y0 + 8; y < F.y1; y += 12) { g.fillRect(F.x0 - 9, y, 4, 6); g.fillRect(F.x1 + 5, y, 4, 6); }
+  // corner towers (the many-sided one at the west corner still stands today)
+  for (const [cx, cy] of [[F.x0, F.y0], [F.x1, F.y0], [F.x1, F.y1]]) { g.fillStyle = '#9b9282'; circ(g, cx, cy, 13); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke(); }
+  g.fillStyle = '#9b9282'; poly(g, [[F.x0 - 15, F.y1 - 5], [F.x0 - 10, F.y1 - 15], [F.x0, F.y1 - 17], [F.x0 + 12, F.y1 - 10], [F.x0 + 14, F.y1 + 4], [F.x0 + 4, F.y1 + 14], [F.x0 - 10, F.y1 + 10]], true); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+  // roads
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const street = cr(YORK_STREET, 8, false);
+  for (const pts of [street, ROADS.O.pts, ROADS.E.pts, ROADS.F.pts, ROADS.S.pts]) {
+    poly(g, pts, false); g.strokeStyle = '#8c6a44'; g.lineWidth = 24; g.stroke();
+    poly(g, pts, false); g.strokeStyle = '#c8a573'; g.lineWidth = 17; g.stroke();
+    g.setLineDash([3, 8]); poly(g, pts, false); g.strokeStyle = 'rgba(120,90,55,.5)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+  }
+  // gate towers where the roads pass through the walls
+  for (const [gx, gy, vert] of [[605, F.y1, false], [F.x1, 217, true]]) {
+    for (const s of [-1, 1]) {
+      const x = vert ? gx - 9 : gx + s * 18 - 9, y = vert ? gy + s * 18 - 9 : gy - 9;
+      g.fillStyle = '#9b9282'; g.fillRect(x, y, 18, 18); g.strokeStyle = INK; g.lineWidth = 1.4; g.strokeRect(x, y, 18, 18);
+      g.fillStyle = '#6f675a'; g.fillRect(x + 3, y + 3, 12, 4);
+    }
+  }
+  // the old bridge over the Ouse, and a plank bridge over the Foss
+  bridge(g, [452, 391], [522, 362], 22);
+  bridge(g, [950, 241], [912, 236], 20);
+  // ships' staithes: timber jetties
+  for (const [x, y, a] of [[522, 430, .2], [884, 404, -.4]]) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#7a5434'; g.fillRect(-4, -14, 22, 28); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(-4, -14, 22, 28); g.restore(); }
+  // houses: Micklegate on the west bank, inside the fortress, and the wic by the market
+  for (const h of [[330, 440], [380, 410], [400, 470], [340, 522], [300, 468], [430, 520]]) cottage(g, h[0], h[1], .85);
+  for (const h of [[565, 165], [735, 152], [745, 262], [575, 215]]) cottage(g, h[0], h[1], .8);
+  for (const h of [[600, 505], [790, 522], [640, 548], [770, 410]]) cottage(g, h[0], h[1], .85);
+  // labels
+  g.textAlign = 'center';
+  g.fillStyle = 'rgba(40,30,20,.78)';
+  g.font = '30px "Uncial Antiqua", Georgia, serif'; g.fillText('Eoforwic', 470, 60);
+  g.font = '15px "Uncial Antiqua", Georgia, serif';
+  g.fillText('Forest of Galtres', 160, 205); g.fillText('Micklegate', 236, 600);
+  g.font = '12px "Uncial Antiqua", Georgia, serif';
+  g.fillText('Old Roman walls', 845, 290); g.fillText('Road from the east', 1180, 290); g.fillText('Tadcaster road', 110, 672);
+  g.fillText('To the Humber', 690, 708);
+  g.fillStyle = 'rgba(225,240,245,.85)';
+  g.save(); g.translate(452, 270); g.rotate(1.15); g.fillText('River Ouse', 0, 0); g.restore();
+  g.save(); g.translate(948, 190); g.rotate(1.8); g.fillText('River Foss', 0, 0); g.restore();
+}
+
+// York Minster in 866: Alcuin's stone church of St Peter, with its school and library beside it.
+function drawMinster(g, hpf, t, sel) {
+  const [x, y] = SITE.priory.draw;
+  g.save(); g.translate(x, y);
+  if (sel) { g.strokeStyle = `rgba(232,185,76,${.5 + .3 * Math.sin(t * 4)})`; g.lineWidth = 5; ell(g, 0, -12, 92, 40); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, 4, 2, 66, 10); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.5;
+  // the school and library, with a book over the door
+  g.fillStyle = '#a98a62'; g.fillRect(-82, -24, 28, 24); g.strokeRect(-82, -24, 28, 24);
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.moveTo(-86, -24); g.lineTo(-68, -38); g.lineTo(-50, -24); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#7a1f14'; g.fillRect(-73, -20, 10, 7); g.fillStyle = '#f2e5c4'; g.fillRect(-68.5, -20, 1, 7);
+  g.fillStyle = '#3a2a1f'; g.fillRect(-71, -11, 6, 11);
+  // nave and the round east end
+  g.fillStyle = '#cfc4ab'; g.beginPath(); g.arc(34, -18, 18, -Math.PI / 2, Math.PI / 2); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#d8cdb4'; g.fillRect(-36, -36, 70, 36); g.strokeRect(-36, -36, 70, 36);
+  g.fillStyle = '#6a7278'; g.beginPath(); g.moveTo(-40, -36); g.lineTo(-30, -52); g.lineTo(30, -52); g.lineTo(38, -36); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#2a2018';
+  for (const wx of [-22, -6, 10, 24]) { g.beginPath(); g.moveTo(wx, -12); g.lineTo(wx, -22); g.arc(wx + 2.5, -22, 2.5, Math.PI, 0); g.lineTo(wx + 5, -12); g.closePath(); g.fill(); }
+  // west tower
+  g.fillStyle = '#cbbfa4'; g.fillRect(-52, -66, 20, 66); g.strokeRect(-52, -66, 20, 66);
+  g.fillStyle = '#6a7278'; g.beginPath(); g.moveTo(-55, -66); g.lineTo(-42, -80); g.lineTo(-29, -66); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#c99a34'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-42, -80); g.lineTo(-42, -92); g.moveTo(-47, -87); g.lineTo(-37, -87); g.stroke();
+  g.fillStyle = '#3a2a1f'; g.beginPath(); g.moveTo(-47, 0); g.lineTo(-47, -12); g.arc(-42, -12, 5, Math.PI, 0); g.lineTo(-37, 0); g.closePath(); g.fill();
+  g.fillStyle = '#2a2018'; g.fillRect(-44, -54, 4, 8);
+  g.restore();
+  if (hpf < 0.7) smoke(g, x, y - 46, hpf < 0.35 ? 6 : 3, t);
+  if (hpf < 0.4) flames(g, x - 6, y - 40, 60, 6, t);
+}
+// The market: a timber hall for the city's stores, stalls with awnings, barrels and grain sacks.
+function drawMarket(g, hpf, t, sel) {
+  const [x, y] = SITE.town.draw;
+  g.save(); g.translate(x, y);
+  if (sel) { g.strokeStyle = `rgba(232,185,76,${.5 + .3 * Math.sin(t * 4)})`; g.lineWidth = 4; ell(g, -6, -8, 74, 34); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, 0, 3, 58, 9); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.4;
+  // storehouse
+  g.fillStyle = '#8a6440'; g.fillRect(-14, -30, 46, 26); g.strokeRect(-14, -30, 46, 26);
+  g.strokeStyle = 'rgba(40,25,15,.4)'; g.lineWidth = 1; for (let i = -10; i < 32; i += 6) { g.beginPath(); g.moveTo(i, -30); g.lineTo(i, -4); g.stroke(); }
+  g.strokeStyle = INK; g.lineWidth = 1.4;
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.moveTo(-19, -30); g.quadraticCurveTo(9, -52, 37, -30); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#3a2a1f'; g.fillRect(5, -16, 9, 12);
+  // stalls
+  for (const [sx, col] of [[-48, '#c2402f'], [-30, '#3b5fa8'], [46, '#e8b94c']]) {
+    g.fillStyle = '#5b3e24'; g.fillRect(sx - 7, -14, 2, 14); g.fillRect(sx + 6, -14, 2, 14);
+    g.fillStyle = '#a07a50'; g.fillRect(sx - 8, -7, 17, 5); g.strokeRect(sx - 8, -7, 17, 5);
+    g.save(); g.beginPath(); g.moveTo(sx - 10, -14); g.lineTo(sx - 6, -22); g.lineTo(sx + 7, -22); g.lineTo(sx + 11, -14); g.closePath();
+    g.fillStyle = '#f2e5c4'; g.fill(); g.clip(); g.fillStyle = col; for (let i = -10; i < 12; i += 6) g.fillRect(sx + i, -24, 3, 12); g.restore();
+    g.beginPath(); g.moveTo(sx - 10, -14); g.lineTo(sx - 6, -22); g.lineTo(sx + 7, -22); g.lineTo(sx + 11, -14); g.closePath(); g.stroke();
+  }
+  // barrels and sacks
+  for (const bx of [24, 33]) { g.fillStyle = '#7a5434'; ell(g, bx + 14, -2, 4.5, 6); g.fill(); g.stroke(); }
+  g.fillStyle = '#d9c79c'; ell(g, -60, -3, 5, 4); g.fill(); g.stroke(); ell(g, -56, -7, 4.5, 3.5); g.fill(); g.stroke();
+  // banner
+  g.strokeStyle = '#5b3e24'; g.lineWidth = 2; g.beginPath(); g.moveTo(32, -30); g.lineTo(32, -58); g.stroke();
+  g.fillStyle = '#3b5fa8'; g.beginPath(); g.moveTo(32, -58); g.lineTo(46, -54 + Math.sin(t * 3) * 2); g.lineTo(32, -49); g.fill();
+  g.restore();
+  if (hpf < 0.7) smoke(g, x, y - 34, hpf < 0.35 ? 6 : 3, t);
+  if (hpf < 0.4) flames(g, x, y - 26, 70, 6, t);
+}
+// A war band on the march under a raven banner; once it arrives it pitches a camp that can be burned like a longship.
+function ravenBanner(g, x, y, t, dir) {
+  g.strokeStyle = '#5b3e24'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 36); g.stroke();
+  const fl = Math.sin(t * 4) * 2;
+  g.fillStyle = '#f2e5c4'; g.beginPath(); g.moveTo(x, y - 36); g.quadraticCurveTo(x + dir * 10, y - 34 + fl, x + dir * 20, y - 30 + fl); g.lineTo(x, y - 22); g.closePath(); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#1b120c'; ell(g, x + dir * 8, y - 31 + fl * .5, 4, 2.2, -dir * .3); g.fill();
+  g.beginPath(); g.moveTo(x + dir * 5, y - 32); g.lineTo(x + dir * 3, y - 37); g.lineTo(x + dir * 9, y - 32); g.fill();
+}
+function drawCamp(g, s, t) {
+  const dead = s.state === 'burning' || s.state === 'wreck';
+  if (s.state === 'sail') {
+    const dir = Math.cos(s.ang) >= 0 ? 1 : -1;
+    for (let i = 0; i < 6; i++) {
+      const ox = -dir * i * 9, oy = (i % 2) * 7 - 3, bob = Math.abs(Math.sin(t * 9 + i)) * 2, px = s.x + ox, py = s.y + oy - bob;
+      g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, s.x + ox, s.y + oy + 1, 5, 2); g.fill();
+      g.fillStyle = '#5b4030'; g.fillRect(px - 3, py - 10, 6, 10);
+      g.strokeStyle = INK; g.lineWidth = 1;
+      g.fillStyle = '#8f969c'; circ(g, px, py - 13, 3.6); g.fill(); g.stroke();
+      g.fillStyle = i % 2 ? '#c2402f' : '#e8b94c'; circ(g, px + dir * 3, py - 6, 3.4); g.fill(); g.stroke();
+    }
+    ravenBanner(g, s.x + dir * 6, s.y - 2, t, dir);
+    return;
+  }
+  g.save(); g.translate(s.x, s.y);
+  g.fillStyle = 'rgba(0,0,0,.22)'; ell(g, 0, 8, 46, 13); g.fill();
+  for (const [x, y, c] of [[-22, -2, '#d9c79c'], [20, -4, '#c9b58a'], [0, 12, '#e2d2aa']]) {
+    g.fillStyle = dead ? '#3a281c' : c;
+    g.beginPath(); g.moveTo(x - 15, y); g.lineTo(x, y - 24); g.lineTo(x + 15, y); g.closePath(); g.fill();
+    g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
+    g.fillStyle = dead ? '#1b120c' : '#5a3e26'; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x, y - 10); g.lineTo(x + 4, y); g.closePath(); g.fill();
+  }
+  if (!dead) {
+    g.fillStyle = '#5b3e24'; g.fillRect(-6, -16, 12, 3);
+    const f = .7 + .3 * Math.sin(t * 12);
+    g.fillStyle = '#e2562f'; g.beginPath(); g.moveTo(-4, -16); g.quadraticCurveTo(0, -16 - 10 * f, 4, -16); g.fill();
+  }
+  g.restore();
+  if (!dead) ravenBanner(g, s.x - 34, s.y + 4, t, 1);
+  if (s.state === 'burning') { flames(g, s.x, s.y + 4, 70, 7, t); smoke(g, s.x, s.y - 14, 5, t); }
+  if (!dead && s.hp < SHIP_HP) {
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(s.x - 30, s.y - 40, 60, 6);
+    g.fillStyle = '#e8b94c'; g.fillRect(s.x - 30, s.y - 40, 60 * s.hp / SHIP_HP, 6);
+  }
+}
 
 /* ================== state ================== */
 let S;
 function genRaid(n, season) {
   if (n === 0) return FIRST_RAID.map(r => ({ ...r }));
+  if (LV.genRaid) return LV.genRaid(n, season);
   const R = Math.random, lanes = ['N', 'E', 'B'];
   const ships = 1 + (n >= 2 ? 1 : 0) + (n >= 5 && R() < .6 ? 1 : 0);
   const out = [];
@@ -326,11 +651,11 @@ function genRaid(n, season) {
 }
 function newState() {
   return {
-    phase: 'intro', time: 0, raidT: 0, speed: 1, paused: false, site: 'priory', id: 1,
+    level: LV.key, phase: 'intro', time: 0, raidT: 0, speed: 1, paused: false, site: 'priory', id: 1,
     year: START.year, season: START.season, raids: 0,
     res: { peasants: START.peasants, food: START.food, gold: START.gold },
     priory: PRIORY_HP, town: TOWN_HP, sacked: false,
-    raid: genRaid(0, 'Summer'), launched: 0, ships: [], vk: [], fr: [], proj: [], fx: [],
+    raid: genRaid(0, SEASONS[START.season]), launched: 0, ships: [], vk: [], fr: [], proj: [], fx: [],
     cool: { fyrd: 0, thegn: 0, archer: 0 },
     stats: { slain: 0, lost: 0, loot: 0, ships: 0, stolen: 0 },
     played: 0, total: { slain: 0, ships: 0, loot: 0, sacked: 0 },
@@ -343,7 +668,7 @@ const stage = $('#stage'), cv = $('#cv'), ctx = cv.getContext('2d');
 let scale = 1, dpr = 1, bg = null;
 function fit() {
   const r = stage.getBoundingClientRect();
-  if (!r.width || !r.height) return;
+  if (!LV || !r.width || !r.height) return;
   scale = Math.min(r.width / W, r.height / H);
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = Math.round(W * scale), ch = Math.round(H * scale);
@@ -361,6 +686,10 @@ function renderBackground(k) {
   c.width = Math.ceil(W * k); c.height = Math.ceil(H * k);
   const g = c.getContext('2d');
   g.scale(k, k);
+  LV.paint(g);
+  return c;
+}
+function paintLindisfarne(g) {
   const R = rng(793);
 
   const sea = g.createLinearGradient(0, 0, W, H);
@@ -443,7 +772,6 @@ function renderBackground(k) {
   g.font = '12px "Uncial Antiqua", Georgia, serif';
   g.fillText('Pilgrims’ Way', 196, 395); g.fillText('St Cuthbert’s Isle', 375, 440); g.fillText('Low-tide crossing', 760, 548);
   g.fillStyle = 'rgba(40,60,30,.7)'; g.fillText('The Lough', 647, 322); g.fillText('Beblowe Crag', 616, 357);
-  return c;
 }
 function tree(g, x, y, s) {
   g.save(); g.translate(x, y); g.scale(s, s);
@@ -535,7 +863,7 @@ function drawTown(g, hpf, t, sel) {
 }
 
 function drawShip(g, s, t) {
-  g.save(); g.translate(s.x, s.y); g.rotate(s.ang); g.scale(.75, .75);
+  g.save(); g.translate(s.x, s.y); g.rotate(s.ang); g.scale(LV.shipScale, LV.shipScale);
   const sailing = s.state === 'sail', dead = s.state === 'burning' || s.state === 'wreck';
   if (sailing) { g.strokeStyle = 'rgba(240,250,255,.55)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-62, -12); g.lineTo(-110, -30); g.moveTo(-62, 12); g.lineTo(-110, 30); g.stroke(); }
   else if (!dead) { g.strokeStyle = 'rgba(240,250,255,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(-10, 0, 70 + Math.sin(t * 2) * 3, 26, 0, 0, Math.PI * 2); g.stroke(); }
@@ -588,6 +916,8 @@ function drawPerson(g, u, t, kind) {
   } else if (kind === 'bow') {
     g.fillStyle = '#6b4a2e'; g.fillRect(-11, -27, 4, 14);
     g.fillStyle = '#4f6b3a'; ell(g, 0, -15, 7, 8.5); g.fill(); g.stroke();
+  } else if (kind === 'shield') {
+    g.fillStyle = '#4b5560'; ell(g, 0, -15, 8.5, 9.5); g.fill(); g.stroke();
   } else if (kind === 'fyrd') {
     g.fillStyle = '#3b5fa8'; ell(g, 0, -15, 7, 8.5); g.fill(); g.stroke();
   } else if (kind === 'thegn') {
@@ -605,14 +935,14 @@ function drawPerson(g, u, t, kind) {
   }
   g.fillStyle = '#f0c49a'; circ(g, 0, -27, 6.5); g.fill(); g.stroke();
   g.fillStyle = '#1b120c'; circ(g, 3, -28, 1.1); g.fill();
-  if (kind === 'bers' || kind === 'bow') {
-    g.fillStyle = kind === 'bers' ? '#c4621f' : '#e2b04a';
+  if (kind === 'bers' || kind === 'bow' || kind === 'shield') {
+    g.fillStyle = kind === 'bers' ? '#c4621f' : kind === 'shield' ? '#7a4a22' : '#e2b04a';
     g.beginPath(); g.moveTo(-3, -25); g.quadraticCurveTo(1, -12, 7, -25); g.quadraticCurveTo(2, -22, -3, -25); g.fill();
   } else {
     g.strokeStyle = '#8a5a2b'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(1, -24); g.quadraticCurveTo(4, -22.5, 7, -24); g.stroke();
     g.strokeStyle = INK; g.lineWidth = 1.2;
   }
-  if (kind === 'bers' || kind === 'bow' || kind === 'thegn') {
+  if (kind === 'bers' || kind === 'bow' || kind === 'thegn' || kind === 'shield') {
     g.fillStyle = kind === 'thegn' ? '#b9c1c7' : '#8f969c';
     g.beginPath(); g.moveTo(-7, -28); g.quadraticCurveTo(-6, -37, 0, -39); g.quadraticCurveTo(6, -37, 7, -28); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#6d7377'; g.fillRect(2.2, -30, 1.8, 6);
@@ -631,6 +961,15 @@ function drawPerson(g, u, t, kind) {
     g.strokeStyle = '#5b3a24'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 4); g.lineTo(0, -16); g.stroke();
     g.fillStyle = '#c6ccd1'; g.beginPath(); g.moveTo(0, -16); g.quadraticCurveTo(9, -18, 8, -9); g.quadraticCurveTo(4, -12, 0, -11); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
     g.restore();
+  } else if (kind === 'shield') {
+    g.save(); g.translate(7, -14); g.rotate(-0.25 + sw * 0.5);
+    g.strokeStyle = '#6b4a2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 8); g.lineTo(0, -26); g.stroke();
+    g.fillStyle = '#c6ccd1'; g.beginPath(); g.moveTo(0, -32); g.lineTo(2.5, -25); g.lineTo(-2.5, -25); g.closePath(); g.fill();
+    g.restore();
+    g.fillStyle = '#e8b94c'; circ(g, 2, -15, 10.5); g.fill();
+    g.fillStyle = '#c2402f'; g.beginPath(); g.moveTo(2, -15); g.arc(2, -15, 10.5, -Math.PI / 2, Math.PI / 2); g.closePath(); g.fill();
+    g.strokeStyle = INK; g.lineWidth = 1.3; circ(g, 2, -15, 10.5); g.stroke();
+    g.fillStyle = '#9aa1a6'; circ(g, 2, -15, 2.8); g.fill(); g.stroke();
   } else if (kind === 'bow' || kind === 'archer') {
     g.strokeStyle = '#7a5130'; g.lineWidth = 2.2; g.beginPath(); g.arc(4, -17, 11, -1.15, 1.15); g.stroke();
     g.strokeStyle = 'rgba(240,230,200,.8)'; g.lineWidth = .8; g.beginPath(); g.moveTo(4 + 11 * Math.cos(-1.15), -17 + 11 * Math.sin(-1.15)); g.lineTo(4 + 11 * Math.cos(1.15), -17 + 11 * Math.sin(1.15)); g.stroke();
@@ -659,7 +998,7 @@ function drawPerson(g, u, t, kind) {
   if (u.hp < u.max && u.hp > 0) {
     const w = 20, f = u.hp / u.max;
     g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(u.x - w / 2, u.y - 38, w, 3.5);
-    g.fillStyle = (kind === 'bers' || kind === 'bow') ? '#e2562f' : '#a9e274';
+    g.fillStyle = (kind === 'bers' || kind === 'bow' || kind === 'shield') ? '#e2562f' : '#a9e274';
     g.fillRect(u.x - w / 2, u.y - 38, w * f, 3.5);
   }
 }
@@ -675,18 +1014,20 @@ function spawnViking(k, lane, d) {
   placeOnRoad(v); S.vk.push(v);
 }
 function launchShip(plan) {
-  const sp = SHIPS[plan.lane];
-  S.ships.push({ id: S.id++, lane: plan.lane, x: sp.from[0], y: sp.from[1], fx: sp.from[0], fy: sp.from[1], tx: sp.to[0], ty: sp.to[1], ang: Math.atan2(sp.to[1] - sp.from[1], sp.to[0] - sp.from[0]), t: 0, T: 5, state: 'sail', crew: plan.crew, cd: 0.6, hp: SHIP_HP, burn: 0 });
-  toast(`Longship heading for ${LANDING[plan.lane]}. Target: ${SITE[TARGET[plan.lane]].name}!`);
+  const sp = SHIPS[plan.lane], path = sp.path || [sp.from, sp.to], PL = [0];
+  for (let i = 1; i < path.length; i++) PL.push(PL[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  S.ships.push({ id: S.id++, lane: plan.lane, camp: !!sp.camp, x: path[0][0], y: path[0][1], path, PL, ang: Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]), t: 0, T: sp.T || 5, state: 'sail', crew: plan.crew, cd: 0.6, hp: SHIP_HP, burn: 0 });
+  toast(sp.camp ? `A war band marches in on ${LANDING[plan.lane]}. Target: ${SITE[TARGET[plan.lane]].name}!`
+                : `Longship heading for ${LANDING[plan.lane]}. Target: ${SITE[TARGET[plan.lane]].name}!`);
 }
 function burnShip(s) {
   if (s.state === 'burning' || s.state === 'wreck') return;
-  let i = 0; while (s.crew.length) { spawnViking(s.crew[0] === 'a' ? 'bow' : 'bers', s.lane, i * 6); s.crew = s.crew.slice(1); i++; }
+  let i = 0; while (s.crew.length) { spawnViking(CREW[s.crew[0]] || 'bers', s.lane, i * 6); s.crew = s.crew.slice(1); i++; }
   s.state = 'burning'; s.burn = 0; S.stats.ships++;
   addGold(SHIP_LOOT, s.x, s.y - 30);
   S.res.food += SHIP_FOOD;
   S.fx.push({ kind: 'text', x: s.x, y: s.y - 10, text: `+${SHIP_FOOD} food`, col: '#d9b04a', t: 0, T: 1.4 });
-  toast(`Longship burned! +${SHIP_LOOT} gold and +${SHIP_FOOD} food from its stores`);
+  toast(`${s.camp ? 'War camp' : 'Longship'} burned! +${SHIP_LOOT} gold and +${SHIP_FOOD} food from its stores`);
 }
 function hitShip(s, amt) {
   s.hp -= amt;
@@ -748,9 +1089,19 @@ function choose(f) {
 function steer(f, tx, ty, speed, dt) {
   let gx = tx, gy = ty;
   if (Math.hypot(tx - f.x, ty - f.y) > 60) {
-    const a = nearestNode(f.x, f.y), b = nearestNode(tx, ty);
-    if (a !== b) { const nx = NAV.NX[a * NAV.n + b]; if (nx >= 0) { gx = NAV.nodes[nx][0]; gy = NAV.nodes[nx][1]; } }
-  }
+    // follow the road network one waypoint at a time, remembering the route so soldiers never dither between two points
+    const N = NAV.nodes, b = nearestNode(tx, ty), d2 = i => Math.hypot(N[i][0] - f.x, N[i][1] - f.y);
+    if (f.navB !== b || f.wp == null || f.wp >= NAV.n) {
+      f.navB = b;
+      let a = nearestNode(f.x, f.y);
+      const nx = NAV.NX[a * NAV.n + b];
+      if (nx >= 0 && nx !== a && d2(nx) < Math.hypot(N[nx][0] - N[a][0], N[nx][1] - N[a][1])) a = nx;   // already past a, heading on
+      f.wp = a;
+    }
+    let guard = 0;
+    while (f.wp !== b && d2(f.wp) < 7 && guard++ < 12) { const nx = NAV.NX[f.wp * NAV.n + b]; if (nx < 0) break; f.wp = nx; }
+    if (!(f.wp === b && d2(f.wp) < 7)) { gx = N[f.wp][0]; gy = N[f.wp][1]; }
+  } else f.wp = null;
   const dx = gx - f.x, dy = gy - f.y, d = Math.hypot(dx, dy);
   if (d < 1) return;
   const step = Math.min(d, speed * dt);
@@ -778,12 +1129,18 @@ function update(dt) {
 
   for (const s of S.ships) {
     if (s.state === 'sail') {
-      s.t += dt; const e = easeOut(Math.min(1, s.t / s.T));
-      s.x = s.fx + (s.tx - s.fx) * e; s.y = s.fy + (s.ty - s.fy) * e;
+      s.t += dt;
+      const total = s.PL[s.PL.length - 1], d = easeOut(Math.min(1, s.t / s.T)) * total;
+      let i = 1; while (i < s.PL.length - 1 && s.PL[i] < d) i++;
+      const a = s.path[i - 1], b = s.path[i], seg = (s.PL[i] - s.PL[i - 1]) || 1, f = Math.min(1, (d - s.PL[i - 1]) / seg);
+      s.x = a[0] + (b[0] - a[0]) * f; s.y = a[1] + (b[1] - a[1]) * f;
+      let da = Math.atan2(b[1] - a[1], b[0] - a[0]) - s.ang;
+      while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      s.ang += da * Math.min(1, dt * 5);
       if (s.t >= s.T) s.state = 'unload';
     } else if (s.state === 'unload') {
       s.cd -= dt;
-      if (s.cd <= 0 && s.crew.length) { spawnViking(s.crew[0] === 'a' ? 'bow' : 'bers', s.lane); s.crew = s.crew.slice(1); s.cd = 0.75; }
+      if (s.cd <= 0 && s.crew.length) { spawnViking(CREW[s.crew[0]] || 'bers', s.lane); s.crew = s.crew.slice(1); s.cd = 0.75; }
       if (!s.crew.length) s.state = 'beached';
     } else if (s.state === 'burning') { s.burn += dt; if (s.burn > 4) s.state = 'wreck'; }
   }
@@ -806,7 +1163,8 @@ function update(dt) {
       if (v.cd <= 0) {
         const amt = def.dmg * (rage ? 1.5 : 1); v.cd = def.rate; v.hit = .18;
         if (tgt === 'priory') S.priory = Math.max(0, S.priory - amt);
-        else if (!S.sacked) {
+        else if (S.sacked) { v.gone = true; continue; }   // already plundered: they carry off what they took and leave
+        else {
           S.town = Math.max(0, S.town - amt);
           const took = Math.min(1, S.res.gold) + Math.min(1, S.res.food);
           S.res.gold = Math.max(0, S.res.gold - 1); S.res.food = Math.max(0, S.res.food - 1); S.stats.stolen += took;
@@ -826,7 +1184,7 @@ function update(dt) {
     S.res.food -= lostF; S.res.gold -= lostG; S.res.peasants -= lostP;
     S.stats.stolen += lostF + lostG;
     S.vk = S.vk.filter(v => TARGET[v.lane] !== 'town');
-    toast(`Bamburgh plundered! Lost ${lostF} food, ${lostG} gold and ${lostP} peasants`);
+    toast(`${LV.labelB} plundered! Lost ${lostF} food, ${lostG} gold and ${lostP} peasants`);
   }
 
   // defenders think a few times a second, then act
@@ -873,14 +1231,14 @@ function update(dt) {
     if (tgt) { p.lx = tgt.x; p.ly = tgt.y - (p.ship ? 0 : 12); }
     const dx = p.lx - p.x, dy = p.ly - p.y, d = Math.hypot(dx, dy), step = 440 * dt;
     p.ang = Math.atan2(dy, dx); p.life -= dt;
-    if (d <= step + 2) { if (tgt) { if (p.ship) hitShip(tgt, p.dmg); else damage(tgt, p.dmg); } p.life = 0; }
+    if (d <= step + 2) { if (tgt) { if (p.ship) hitShip(tgt, p.dmg); else damage(tgt, p.side === 'fr' && tgt.k === 'shield' ? p.dmg * 0.5 : p.dmg); } p.life = 0; }
     else { p.x += dx / d * step; p.y += dy / d * step; }
   }
   S.proj = S.proj.filter(p => p.life > 0);
 
   for (const v of S.vk) if (v.hp <= 0 && !v.dead) { v.dead = true; S.stats.slain++; addGold(VIKING[v.k].loot, v.x, v.y - 30); }
   for (const f of S.fr) if (f.hp <= 0 && !f.dead) { f.dead = true; S.stats.lost++; S.fx.push({ kind: 'text', x: f.x, y: f.y - 32, text: 'fallen', col: '#c4ae88', t: 0, T: 1.1 }); }
-  S.vk = S.vk.filter(v => !v.dead);
+  S.vk = S.vk.filter(v => !v.dead && !v.gone);
   S.fr = S.fr.filter(f => !f.dead);
   for (const e of S.fx) e.t += dt;
   S.fx = S.fx.filter(e => e.t < e.T);
@@ -899,16 +1257,14 @@ function endSeason(survived) {
   const when = `${seasonName()} ${S.year}`;
   if (survived) {
     $('#endWho').textContent = `${when} · Raid over · Season ${S.played + 1} of ${LEVEL_SEASONS}`;
-    $('#endTitle').textContent = S.sacked ? 'The priory holds, but Bamburgh was plundered' : 'The Gospels are safe';
-    $('#endText').textContent = S.sacked
-      ? 'The monks keep copying, but the raiders carried off part of the king’s stores. Next season, think about which place needs you more.'
-      : `The raiders are beaten. The monks go back to their copying, and your troops stay at their posts. Next season they will eat ${S.fr.length * UPKEEP} food; you have ${S.res.food}.`;
+    $('#endTitle').textContent = LV.txt.winTitle(S.sacked);
+    $('#endText').textContent = LV.txt.winText(S.sacked);
     $('#endStats').innerHTML = statsHTML([[S.stats.slain, 'Raiders slain'], [S.stats.ships, 'Ships burned'], [S.stats.loot, 'Gold taken'], [S.stats.lost, 'Defenders lost'], [standing, 'Still at their posts'], [S.res.peasants, 'Farmers']]);
     $('#nextBtn').textContent = 'Next season';
   } else {
-    $('#endWho').textContent = `${when} · The priory has fallen`;
-    $('#endTitle').textContent = 'Lost to the fire';
-    $('#endText').textContent = 'The raiders broke into the priory and set it alight. The Gospels of Lindisfarne are gone forever. Try sending troops to the priory sooner, and let Bamburgh take some losses if you must.';
+    $('#endWho').textContent = `${when} · ${LV.txt.fallen}`;
+    $('#endTitle').textContent = LV.txt.loseTitle;
+    $('#endText').textContent = LV.txt.loseText;
     $('#endStats').innerHTML = statsHTML([[S.stats.slain, 'Raiders slain'], [S.stats.lost, 'Defenders lost'], [S.raids, 'Raids survived']]);
     $('#nextBtn').textContent = 'Start again';
   }
@@ -916,7 +1272,7 @@ function endSeason(survived) {
 }
 function nextSeason() {
   $('#endCard').hidden = true;
-  if (S.phase === 'lost' || S.phase === 'victory') { const sp = S.speed; S = newState(); S.speed = sp; S.phase = 'ready'; toast('Summer 793. Send troops now, or ring the bell when ready'); return; }
+  if (S.phase === 'lost' || S.phase === 'victory') { const sp = S.speed; S = newState(); S.speed = sp; S.phase = 'ready'; toast(`${SEASONS[START.season]} ${START.year}. Send troops now, or ring the bell when ready`); return; }
   if (S.phase === 'done') S.raids++;
   S.played++;
   if (S.played >= LEVEL_SEASONS) { levelComplete(); return; }
@@ -927,7 +1283,7 @@ function nextSeason() {
   for (const f of S.fr) {
     const h = SITE[f.guard], i = count[f.guard]++, a = i * 2.4;
     f.x = h.x + Math.cos(a) * (12 + i * 2); f.y = h.y + Math.sin(a) * (8 + i);
-    f.hp = f.max; f.tgt = null; f.think = 0; f.hit = 0; f.cd = 0; f.mv = false;
+    f.hp = f.max; f.tgt = null; f.think = 0; f.hit = 0; f.cd = 0; f.mv = false; f.wp = null;
   }
   S.priory = Math.min(PRIORY_HP, S.priory + REPAIR.priory);
   S.town = Math.min(TOWN_HP, S.town + REPAIR.town); S.sacked = false;
@@ -936,11 +1292,10 @@ function nextSeason() {
 }
 function levelComplete() {
   S.phase = 'victory';
-  $('#endWho').textContent = `Spring ${S.year} · Three years have passed`;
-  $('#endTitle').textContent = 'Lindisfarne endures';
-  $('#endText').textContent = S.total.sacked
-    ? `The priory stood through three years of raids and the Gospels survived, though Bamburgh was plundered ${S.total.sacked} time${S.total.sacked === 1 ? '' : 's'}. The Chronicle will remember the monks of Holy Island kept their books.`
-    : 'The priory stood through three years of raids, and Bamburgh was never plundered. The Gospels of Lindisfarne survive for the generations to come.';
+  const ns = (S.season + 1) % 4;
+  $('#endWho').textContent = `${SEASONS[ns]} ${S.year + (ns === 0 ? 1 : 0)} · Three years have passed`;
+  $('#endTitle').textContent = LV.txt.doneTitle;
+  $('#endText').textContent = LV.txt.doneText(S.total.sacked);
   $('#endStats').innerHTML = statsHTML([[S.raids, 'Raids survived'], [S.total.slain, 'Raiders slain'], [S.total.ships, 'Ships burned'], [S.total.loot, 'Gold taken'], [S.fr.length, 'Troops standing']]);
   $('#nextBtn').textContent = 'Play the level again';
   $('#endCard').hidden = false;
@@ -964,7 +1319,7 @@ function beginSeason() {
     S.phase = 'winter';
     $('#endWho').textContent = `Winter ${S.year} · Season ${S.played + 1} of ${LEVEL_SEASONS}`;
     $('#endTitle').textContent = starved ? 'A hungry winter' : 'No raid this winter';
-    $('#endText').textContent = `The North Sea is too rough for longships, so the raiders stay home until spring. Nothing grows in winter, but your army still has to eat.${starvedNote}`;
+    $('#endText').textContent = LV.txt.winter + starvedNote;
     $('#endStats').innerHTML = statsHTML([[ate, 'Food eaten by the army'], [starved, 'Starved'], [S.res.food, 'Food in store'], [S.res.peasants, 'Farmers'], [S.fr.length, 'Soldiers']]);
     $('#nextBtn').textContent = 'On to spring';
     $('#endCard').hidden = false;
@@ -983,12 +1338,12 @@ function render() {
   if (bg) ctx.drawImage(bg, 0, 0, cv.width, cv.height);
   ctx.setTransform(k, 0, 0, k, 0, 0);
   const t = S.time;
-  for (const s of S.ships) drawShip(ctx, s, t);
-  drawPriory(ctx, S.priory / PRIORY_HP, t, S.site === 'priory');
-  drawTown(ctx, S.town / TOWN_HP, t, S.site === 'town');
+  for (const s of S.ships) (s.camp ? drawCamp : drawShip)(ctx, s, t);
+  LV.drawA(ctx, S.priory / PRIORY_HP, t, S.site === 'priory');
+  LV.drawB(ctx, S.town / TOWN_HP, t, S.site === 'town');
   // on-map strength bars for the two places
-  for (const [key, hp, max, col, lbl] of [['priory', S.priory, PRIORY_HP, '#c2402f', 'Priory'], ['town', S.town, TOWN_HP, '#3b5fa8', 'Bamburgh']]) {
-    const p = key === 'priory' ? [430, 410] : [1060, 610];
+  for (const [key, hp, max, col, lbl] of [['priory', S.priory, PRIORY_HP, '#c2402f', LV.labelA], ['town', S.town, TOWN_HP, '#3b5fa8', LV.labelB]]) {
+    const p = key === 'priory' ? LV.bars[0] : LV.bars[1];
     ctx.fillStyle = 'rgba(18,13,9,.75)'; rrect(ctx, p[0] - 40, p[1], 80, 20, 5); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(p[0] - 34, p[1] + 13, 68, 4);
     ctx.fillStyle = col; ctx.fillRect(p[0] - 34, p[1] + 13, 68 * hp / max, 4);
@@ -1053,7 +1408,7 @@ function syncUI() {
   $('#cF').classList.toggle('warn', army * UPKEEP > r.food);
   const hb = $('#homeBtn');
   hb.disabled = S.phase !== 'ready' || !hereN;
-  $('#homeSub').textContent = S.phase === 'raid' ? 'not during a raid' : hereN ? `from ${S.site === 'priory' ? 'the priory' : 'Bamburgh'}, back to farming` : 'no soldiers here';
+  $('#homeSub').textContent = S.phase === 'raid' ? 'not during a raid' : hereN ? `from ${SITE[S.site].name}, back to farming` : 'no soldiers here';
   $('#hpPri').style.width = (100 * S.priory / PRIORY_HP) + '%';
   $('#hpTwn').style.width = (100 * S.town / TOWN_HP) + '%';
   $('#season').firstChild.textContent = `${seasonName()} ${S.year}`;
@@ -1078,8 +1433,20 @@ $('#bellBtn').addEventListener('click', () => { if (S.phase === 'ready') { S.pha
 $('#speedBtn').addEventListener('click', e => { S.speed = S.speed === 1 ? 2 : 1; e.currentTarget.textContent = S.speed + '×'; e.currentTarget.setAttribute('aria-pressed', S.speed === 2); });
 $('#pauseBtn').addEventListener('click', togglePause);
 function togglePause() { S.paused = !S.paused; const b = $('#pauseBtn'); b.textContent = S.paused ? 'Play' : 'Pause'; b.setAttribute('aria-pressed', S.paused); }
-$('#startBtn').addEventListener('click', () => { $('#intro').hidden = true; S.phase = 'ready'; toast('Summer 793. Send troops now, or ring the bell when ready'); });
+$('#startBtn').addEventListener('click', () => { $('#intro').hidden = true; S.phase = 'ready'; toast(`${SEASONS[START.season]} ${START.year}. Send troops now, or ring the bell when ready`); });
 $('#nextBtn').addEventListener('click', nextSeason);
+// level picker on the opening card
+function renderIntro() {
+  $('#introBody').innerHTML = LV.intro;
+  document.querySelectorAll('.lvl').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === LV.key));
+}
+function chooseLevel(key) {
+  const sp = S ? S.speed : 1;
+  applyLevel(key); S = newState(); S.speed = sp; lastUI = '';
+  renderIntro(); fit();
+}
+document.querySelectorAll('.lvl').forEach(b => b.addEventListener('click', () => chooseLevel(b.dataset.l)));
+$('#menuBtn').addEventListener('click', () => { $('#endCard').hidden = true; chooseLevel(LV.key); $('#intro').hidden = false; });
 
 // tap the priory or Bamburgh on the map to choose where troops go
 let down = null;
@@ -1088,8 +1455,9 @@ cv.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) { down = null; return; }
   down = null;
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
-  if (Math.hypot(x - 430, y - 350) < 90) { setSite('priory'); toast('Troops will defend the priory'); }
-  else if (Math.hypot(x - 1030, y - 620) < 110) { setSite('town'); toast('Troops will defend Bamburgh'); }
+  const [a, b] = LV.tap;
+  if (Math.hypot(x - a[0], y - a[1]) < a[2]) { setSite('priory'); toast(`Troops will defend ${SITE.priory.name}`); }
+  else if (Math.hypot(x - b[0], y - b[1]) < b[2]) { setSite('town'); toast(`Troops will defend ${SITE.town.name}`); }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
@@ -1128,7 +1496,9 @@ function frame(now) {
 }
 function start(data) {
   // only carry a game across an update if it was saved by this same version of the code
-  S = (data && data.v === SAVE_VERSION && data.S && Array.isArray(data.S.raid)) ? data.S : newState();
+  if (data && data.v === SAVE_VERSION && data.S && Array.isArray(data.S.raid)) { applyLevel(data.S.level); S = data.S; }
+  else { applyLevel('lindisfarne'); S = newState(); }
+  renderIntro();
   if (S.phase !== 'intro') $('#intro').hidden = true;
   if (S.phase === 'done' || S.phase === 'lost' || S.phase === 'winter' || S.phase === 'victory') $('#endCard').hidden = false;
   fit(); drawPortraits();
@@ -1136,6 +1506,7 @@ function start(data) {
   requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => ({ S, v: SAVE_VERSION }));
+window.__lind = { get S() { return S; }, update, nextSeason, sendSquad, setSite, chooseLevel, get LV() { return LV; } };   // test handle
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 })();
 </script>
