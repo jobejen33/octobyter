@@ -57,6 +57,20 @@ main{padding:22px 0 40px}
 .blurb{margin:0;color:var(--muted);font-weight:600;font-size:15px;flex:1}
 .play{align-self:flex-start;margin-top:4px}
 .empty{color:var(--muted);font-weight:700;text-align:center;padding:40px 0}
+.group{margin:0 0 34px}
+.group-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.group-head h2{font-family:var(--display);font-weight:400;font-size:clamp(22px,3.4vw,30px);margin:0;display:flex;align-items:center;gap:10px}
+.group-head p{margin:0;color:var(--muted);font-weight:700;font-size:15px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.s-polished{--sc:#45d6c4} .s-working{--sc:#ffd166} .s-paused{--sc:#8a8db8}
+.dot{background:var(--sc)}
+.status{position:absolute;right:10px;top:10px;font-weight:900;font-size:12px;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:var(--sc);color:#10122a}
+.card.s-paused .shot img{filter:grayscale(.65) brightness(.8)}
+.card.s-paused:hover .shot img{filter:none}
+.by{margin:-4px 0 0;font-weight:900;font-size:14px;color:var(--gold)}
+.thanks{color:var(--ink)} .thanks b{color:var(--gold)}
+.visits{display:inline-flex;align-items:center;gap:8px;font-weight:900;color:var(--ink);background:var(--bg2);border:2px solid var(--edge);border-radius:999px;padding:5px 14px;margin:0 0 12px;font-variant-numeric:tabular-nums}
+.visits b{font-family:var(--display);font-weight:400;color:var(--gold);font-size:18px;letter-spacing:.03em}
 
 footer{border-top:1px solid var(--edge);padding:22px 0 34px;color:var(--muted);font-weight:600;font-size:14px}
 footer p{margin:0 0 6px}
@@ -98,11 +112,13 @@ footer p{margin:0 0 6px}
 </div>
 
 <main class="wrap">
-  <div class="grid" id="grid"></div>
+  <div id="grid"></div>
   <p class="empty" id="empty" hidden>No games match that. Try another filter.</p>
 </main>
 
 <footer class="wrap">
+  <p class="visits" id="visits" hidden>👀 <b id="visit-num">0</b> visits</p>
+  <p class="thanks">🎮 A big thank-you to <b>Henry</b>, who made <b>Space</b> and <b>Quest of Veyra</b> and shared them with our arcade.</p>
   <p>© <span id="year"></span> Octobyter Studios. Made with love, lots of playtesting, and help from Claude.</p>
   <p>Games save on your own device, so your progress stays in the browser you play in.</p>
 </footer>
@@ -116,42 +132,53 @@ footer p{margin:0 0 6px}
    4. Copy one of the lines below, change the words, and save. That's it!
    genre: adventure, action, strategy, platformer, building or arcade
    coop: true if two or more people can play together on one computer
-   new: true puts a "New" badge on the card */
+   new: true puts a "New" badge on the card
+   status: 'polished' (finished and fun), 'working' (playable, still being built) or 'paused' (on a break until we work on it again)
+   by: the name of a friend who made the game, shown as "Made by ___" on its card */
 const GAMES = [
-  {slug:'dragon-wars', name:'Dragon Wars', genre:'action', coop:true, players:'1–2 players + bots', new:true,
+  {slug:'quest-of-veyra', status:'polished', name:'Quest of Veyra', by:'Henry', genre:'adventure', coop:false, players:'1 player · works on phones', new:true,
+   blurb:'The border villages have gone quiet. Pick a Warrior, Mage, Rogue or Cleric, grow stronger with every fight, and find out what stirs beyond the Whisperwood.'},
+  {slug:'space', status:'working', name:'Space', by:'Henry', genre:'action', coop:false, players:'1 player · keyboard or gamepad', new:true,
+   blurb:'Fly, fight and survive. Swap between your gun and sword, charge up big shots, time your shield, and take down the boss.'},
+  {slug:'dragon-wars', status:'polished', name:'Dragon Wars', genre:'action', coop:true, players:'1–2 players + bots', new:true,
    blurb:'Grow horns and wings, guard your bed, and bridge across the night sky. Break an enemy bed and it wakes up as a dragon that fights for you. Collect every bed to win!'},
-  {slug:'trail-io', name:'Trail.io', genre:'arcade', coop:false, players:'1 player + bots',
+  {slug:'trail-io', status:'working', name:'Trail.io', genre:'arcade', coop:false, players:'1 player + bots',
    blurb:'Loop out and back to claim land for your team. Cross a rival’s trail to knock them out, and take every last bit of the map.'},
-  {slug:'banners-of-the-vale', name:'Banners of the Vale', genre:'platformer', coop:false, players:'1 player',
+  {slug:'banners-of-the-vale', status:'polished', name:'Banners of the Vale', genre:'platformer', coop:false, players:'1 player',
    blurb:'A fantasy platformer where your hero levels up and finds new armor and weapons. Build your own levels and share them with a code.'},
-  {slug:'mosscloak', name:'Mosscloak', genre:'adventure', coop:true, players:'1–2 players',
+  {slug:'mosscloak', status:'working', name:'Mosscloak', genre:'adventure', coop:true, players:'1–2 players',
    blurb:'Move unseen, read the ground, and loose true. A stealth adventure for one or two rangers.'},
-  {slug:'goblin-frontier', name:'Goblin Frontier', genre:'strategy', coop:false, players:'1 player vs computer',
+  {slug:'goblin-frontier', status:'working', name:'Goblin Frontier', genre:'strategy', coop:false, players:'1 player vs computer',
    blurb:'Pick humans, goblins or elves and lead a frontier town. Raise farms and barracks, train an army, and break the enemy stronghold.'},
-  {slug:'nib-of-honeyhollow', name:'Nib of Honeyhollow', genre:'platformer', coop:false, players:'1 player',
+  {slug:'nib-of-honeyhollow', status:'working', name:'Nib of Honeyhollow', genre:'platformer', coop:false, players:'1 player',
    blurb:'Hop, float and gobble up enemies to copy their powers: slash, freeze, zap shields and more. Can you wind down Captain Clank?'},
-  {slug:'inkbreaker-ninjas', name:'Inkbreaker Ninjas', genre:'adventure', coop:true, players:'1–4 players',
+  {slug:'inkbreaker-ninjas', status:'working', name:'Inkbreaker Ninjas', genre:'adventure', coop:true, players:'1–4 players',
    blurb:'A top-down ninja adventure. Pick your ninjas’ colors and powers, team up, and win back the pieces of the Sky Scroll.'},
-  {slug:'dragonspirit-ninjas', name:'Dragonspirit Ninjas', genre:'action', coop:true, players:'1–4 players',
+  {slug:'dragonspirit-ninjas', status:'working', name:'Dragonspirit Ninjas', genre:'action', coop:true, players:'1–4 players',
    blurb:'A co-op ninja brawler through a night forest. Play on the keyboard or with up to four gamepads.'},
-  {slug:'wren-and-the-sunder-glaive', name:'Wren and the Sunder Glaive', genre:'adventure', coop:false, players:'1 player',
+  {slug:'wren-and-the-sunder-glaive', status:'polished', name:'Wren and the Sunder Glaive', genre:'adventure', coop:false, players:'1 player',
    blurb:'A classic top-down quest. Explore the overworld, solve dungeons, find new items, and beat the bosses.'},
-  {slug:'bildablock', name:'Bildablock', genre:'building', coop:false, players:'1 player',
+  {slug:'bildablock', status:'polished', name:'Bildablock', genre:'building', coop:false, players:'1 player',
    blurb:'Dig, build and explore a world of blocks. Play Survival, Hardcore or Creative, with save slots for everyone.'},
-  {slug:'echoes-of-halcyon', name:'Echoes of Halcyon', genre:'adventure', coop:false, players:'1 player',
+  {slug:'echoes-of-halcyon', status:'polished', name:'Echoes of Halcyon', genre:'adventure', coop:false, players:'1 player',
    blurb:'Escape the prison, then rebuild an abandoned city with echoes from the past. Eight brothers and sisters and Grandpa are counting on you.'},
-  {slug:'the-goblin-game', name:'The Goblin Game', genre:'adventure', coop:false, players:'1 player · keyboard and mouse',
+  {slug:'the-goblin-game', status:'polished', name:'The Goblin Game', genre:'adventure', coop:false, players:'1 player · keyboard and mouse',
    blurb:'A sword-and-sorcery adventure from an idea by Collin. Explore, fight, and keep your progress in three save slots.'},
-  {slug:'lindisfarne-793', name:'Lindisfarne, 793', genre:'strategy', coop:false, players:'1 player',
+  {slug:'lindisfarne-793', status:'paused', name:'Lindisfarne, 793', genre:'strategy', coop:false, players:'1 player',
    blurb:'Holy Island, 793. Grow food, train your people, and hold the island for three years against raiders from the sea.'},
-  {slug:'hopclash-arena', name:'Hopclash Arena', genre:'action', coop:true, players:'1–2 players',
+  {slug:'hopclash-arena', status:'paused', name:'Hopclash Arena', genre:'action', coop:true, players:'1–2 players',
    blurb:'Pick your gear and knock your rival out of the arena. Hits make stars and sparks, never blood. Win two rounds to take the laurel.'},
-  {slug:'tumblet-isle', name:'Tumblet Isle', genre:'building', coop:false, players:'1 player',
+  {slug:'tumblet-isle', status:'paused', name:'Tumblet Isle', genre:'building', coop:false, players:'1 player',
    blurb:'Cook up stews to lure little island critters, build a team of three, and send them on expeditions across the isle.'},
-  {slug:'stick-siege', name:'Stick Siege', genre:'strategy', coop:false, players:'1 player vs computer',
+  {slug:'stick-siege', status:'paused', name:'Stick Siege', genre:'strategy', coop:false, players:'1 player vs computer',
    blurb:'Mine gold, train diggers, blades, bowmen and brutes, and knock down the red tower before they knock down yours.'},
 ];
 
+const STATUS = {
+  polished:{label:'Polished', title:'Polished games', note:'Finished, tested and ready to play.'},
+  working:{label:'In progress', title:'Still working on it', note:'Playable now, and we’re still adding things. Expect a few rough spots.'},
+  paused:{label:'On pause', title:'On pause', note:'These are taking a nap until we work on them again. Still fun to try!'}
+};
 const GENRES = {all:'All games', adventure:'Adventure', action:'Action', strategy:'Strategy', platformer:'Platformer', building:'Building & cozy', arcade:'Arcade', coop:'Play together'};
 const $ = id => document.getElementById(id);
 let filter = 'all', query = '';
@@ -169,23 +196,29 @@ function matches(g){
   if (filter === 'coop' && !g.coop) return false;
   if (filter !== 'all' && filter !== 'coop' && g.genre !== filter) return false;
   if (!query) return true;
-  return (g.name + ' ' + g.blurb + ' ' + (GENRES[g.genre] || '')).toLowerCase().includes(query);
+  return (g.name + ' ' + g.blurb + ' ' + (g.by || '') + ' ' + (GENRES[g.genre] || '')).toLowerCase().includes(query);
 }
 function render(){
   const list = GAMES.filter(matches);
-  $('grid').innerHTML = list.map(g => `
-    <article class="card">
+  const card = g => `
+    <article class="card s-${esc(g.status || 'working')}">
       <a class="shot" href="${link(g)}" aria-label="Play ${esc(g.name)}">
         <img src="img/${esc(g.slug)}.jpg" alt="${esc(g.name)} title screen" loading="lazy" width="640" height="400">
-        ${g.new ? '<span class="badge">New</span>' : ''}
+        ${g.new ? '<span class="badge">New</span>' : ''}<span class="status">${esc((STATUS[g.status] || STATUS.working).label)}</span>
       </a>
       <div class="body">
         <h2>${esc(g.name)}</h2>
+        ${g.by ? `<p class="by">Made by ${esc(g.by)}</p>` : ''}
         <div class="tags"><span class="tag">${esc(GENRES[g.genre] || g.genre)}</span><span class="tag p">${esc(g.players)}</span></div>
         <p class="blurb">${esc(g.blurb)}</p>
         <a class="btn play" href="${link(g)}">▶ Play</a>
       </div>
-    </article>`).join('');
+    </article>`;
+  $('grid').innerHTML = Object.keys(STATUS).map(k => {
+    const games = list.filter(g => (g.status || 'working') === k); if (!games.length) return '';
+    return `<section class="group s-${k}"><div class="group-head"><h2><span class="dot"></span>${STATUS[k].title}</h2><p>${STATUS[k].note}</p></div>
+      <div class="grid">${games.map(card).join('')}</div></section>`;
+  }).join('');
   $('empty').hidden = list.length > 0;
   $('count').textContent = list.length === GAMES.length ? `${GAMES.length} games` : `${list.length} of ${GAMES.length} games`;
 }
@@ -194,6 +227,21 @@ $('chips').addEventListener('click', e => { const b = e.target.closest('.chip');
 $('search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
 $('random').addEventListener('click', () => { const g = GAMES[Math.floor(Math.random() * GAMES.length)]; location.href = link(g); });
 $('year').textContent = new Date().getFullYear();
+
+/* ===== Visitor counter (GoatCounter) =====
+   Put your GoatCounter code here. If your GoatCounter address is octobyter.goatcounter.com, the code is 'octobyter'.
+   The counter stays hidden until the code is set up. The number can lag a few hours behind (GoatCounter caches it). */
+const GOATCOUNTER_CODE = 'octobyter';
+if (GOATCOUNTER_CODE) {
+  const s = document.createElement('script');               // this records each visit
+  s.async = true; s.src = 'https://gc.zgo.at/count.js';
+  s.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
+  document.head.appendChild(s);
+  fetch(`https://${GOATCOUNTER_CODE}.goatcounter.com/counter/TOTAL.json`)  // this reads the total for the whole site
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && d.count) { $('visit-num').textContent = d.count; $('visits').hidden = false; } })
+    .catch(() => {});
+}
 renderChips(); render();
 </script>
 </body>
