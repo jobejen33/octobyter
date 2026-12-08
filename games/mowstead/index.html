@@ -174,7 +174,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border-radius:5px;backg
   <button class="goaltab" id="goalTab" hidden title="Show goal"><small>Goal</small><span class="qbar"><i id="goalb2"></i></span></button>
   <div class="hud-tr">
     <div class="purse"><span id="coinChip"><i class="coin g"></i><b id="coins">0</b></span><span id="feedChip"><i class="bale"></i><small>Barn</small><b id="feedt">0 / 400</b></span></div>
-    <div class="tools"><button class="btn" id="muteBtn">Sound on</button><button class="btn" id="resetBtn">New farm</button></div>
+    <div class="tools"><button class="btn" id="musicBtn">Music on</button><button class="btn" id="muteBtn">Sound on</button><button class="btn" id="resetBtn">New farm</button></div>
   </div>
   <div class="toasts" id="toasts"></div>
   <div class="banner" id="banner"><b></b><span></span></div>
@@ -213,7 +213,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border-radius:5px;backg
 
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d');
-const WW=10000,WH=1500,CS=20,GW=WW/CS,GH=WH/CS,N=GW*GH,TAU=Math.PI*2,EDGE=640,LANE=760;
+const WW=10000,WH=3000,CS=20,GW=WW/CS,GH=WH/CS,N=GW*GH,TAU=Math.PI*2,EDGE=640,LANE=760;
 const FONT='Fredoka,ui-rounded,system-ui,sans-serif';
 
 const TYPES=[
@@ -221,9 +221,11 @@ const TYPES=[
  {k:'gold',name:'Golden grass',hp:3,minP:2,xp:3,feed:2,c1:'#b07d14',c2:'#ffe46e',tall:'#d4a52a',g1:'#efdf98',g2:'#e4d38a'},
  {k:'blue',name:'Frost grass',hp:7,minP:3,xp:7,feed:3,c1:'#2a74a3',c2:'#b2ecff',tall:'#4b98c2',g1:'#c6e6ec',g2:'#b8dbe2'},
  {k:'purple',name:'Berry grass',hp:16,minP:4,xp:15,feed:4,c1:'#64318f',c2:'#d6a3fa',tall:'#8650b4',g1:'#dfcfe8',g2:'#d3c1dd'},
- {k:'stone',name:'Stone grass',hp:40,minP:5,xp:35,feed:6,c1:'#575c66',c2:'#d6dbe3',tall:'#82878f',g1:'#d2cbbb',g2:'#c6bfae'}
+ {k:'stone',name:'Stone grass',hp:40,minP:5,xp:35,feed:6,c1:'#575c66',c2:'#d6dbe3',tall:'#82878f',g1:'#d2cbbb',g2:'#c6bfae'},
+ {k:'crystal',name:'Crystal wheat',hp:60,minP:6,xp:80,feed:8,c1:'#3d7fa6',c2:'#e9fbff',tall:'#8fd3e8',g1:'#d6e4f7',g2:'#c8d8f0'},
+ {k:'titan',name:'Titanium wheat',hp:84,minP:7,xp:180,feed:10,c1:'#4a5563',c2:'#eef2f6',tall:'#8c96a3',g1:'#6a666c',g2:'#5e5a60'}
 ];
-const ITEMS={green:{val:1,col:'#7cc24f'},gold:{val:4,col:'#f0c93a'},blue:{val:10,col:'#7ccdee'},purple:{val:25,col:'#b57de6'},stone:{val:60,col:'#a9aeb8'},egg:{val:12,col:'#fff0cf'},truffle:{val:40,col:'#7a5236'},milk:{val:90,col:'#f4f8ff'}};
+const ITEMS={green:{val:1,col:'#7cc24f'},gold:{val:4,col:'#f0c93a'},blue:{val:10,col:'#7ccdee'},purple:{val:25,col:'#b57de6'},stone:{val:60,col:'#a9aeb8'},crystal:{val:140,col:'#9fe3f5'},titan:{val:320,col:'#c3ccd6'},egg:{val:12,col:'#fff0cf'},truffle:{val:40,col:'#7a5236'},milk:{val:90,col:'#f4f8ff'}};
 const PRODUCTS=['egg','truffle','milk'];
 const ZONES=[
  {t:0,x:760,y:0,w:800,h:1500,lvl:1,name:'Meadow'},
@@ -234,7 +236,9 @@ const ZONES=[
  {t:1,x:2600,y:0,w:1600,h:1200,lvl:1,name:'Golden Stream',wild:1},
  {t:2,x:4400,y:0,w:1700,h:1300,lvl:1,name:'Frost Hollow',wild:2},
  {t:3,x:6300,y:0,w:1700,h:1300,lvl:1,name:'Berry Bramble',wild:3},
- {t:4,x:8200,y:0,w:1800,h:1300,lvl:1,name:'Stone Canyon',wild:4}
+ {t:4,x:8200,y:0,w:1800,h:1300,lvl:1,name:'Stone Canyon',wild:4},
+ {t:5,x:2600,y:1700,w:1800,h:1300,lvl:1,name:'Crystal Grotto',wild:5},
+ {t:6,x:4600,y:1700,w:1900,h:1300,lvl:1,name:'Titanium Forge',wild:6}
 ];
 const PENS=[
  {k:'chicken',name:'Chicken Coop',lvl:2,x:30,y:790,w:370,h:190,item:'egg',every:7,eat:1,cost:40,start:2,noun:'eggs',an:'Chicken'},
@@ -281,14 +285,18 @@ const GOALS=[
  {t:'Feed the pigs and collect 5 truffles',n:5,v:()=>G.S.items.truffle,r:200,g:()=>G.carry.feed>0||G.pens[1].food>=2?'pen1':'barnout'},
  {t:'Reach Farmer Rank 4',n:4,lv:1,r:400},
  {t:'Feed the cows and collect 3 bottles of milk',n:3,v:()=>G.S.items.milk,r:500,g:()=>G.carry.feed>0||G.pens[2].food>=3?'pen2':'barnout'},
- {t:'Harvest 50 stone grass in Level 5: Stone Canyon',n:50,v:()=>G.S.by[4],r:2000}
+ {t:'Harvest 50 stone grass in Level 5: Stone Canyon',n:50,v:()=>G.S.by[4],r:2000},
+ {t:'Get Blade Power 6 for crystal wheat',n:6,v:()=>G.U.power,r:800,g:'shop'},
+ {t:'Harvest 60 crystal wheat in Level 6: Crystal Grotto',n:60,v:()=>G.S.by[5],r:3000},
+ {t:'Get Blade Power 7 for titanium wheat',n:7,v:()=>G.U.power,r:1200,g:'shop'},
+ {t:'Harvest 60 titanium wheat in Level 7: Titanium Forge',n:60,v:()=>G.S.by[6],r:5000}
 ];
 GOALS.forEach(g=>g.r=Math.round(g.r*PAY));
 const need=l=>Math.round(120*l**1.8);
 
 /* ---------- state ---------- */
-const fresh=()=>({coins:0,xp:0,level:1,U:{size:0,power:1,speed:0,bag:0,basket:0,barn:0},bag:{green:0,gold:0,blue:0,purple:0,stone:0},carry:{feed:0,egg:0,truffle:0,milk:0},feed:0,siloN:0,siloVal:0,trainVal:0,goal:0,
- S:{mowed:0,hay:0,stand:0,stored:0,by:[0,0,0,0,0],fed:[0,0,0],items:{egg:0,truffle:0,milk:0}},train:false,wopen:[true,false,false,false,false],ws:[0,1,2,3,4].map(i=>i?[{n:0,v:0},{n:0,v:0}]:null),wtv:[0,0,0,0,0],cf:0,pens:PENS.map(()=>({n:0,stock:0,t:0,food:0})),px:705,py:420,pa:0,area:0,levels:[0,1,2,3,4].map(i=>({done:false,active:i===0,gas:0,best:null,stars:0,par:0})),lp:[0,0,0,0,0],hand:{hired:false,spd:0,cap:0}});
+const fresh=()=>({coins:0,xp:0,level:1,U:{size:0,power:1,speed:0,bag:0,basket:0,barn:0},bag:{green:0,gold:0,blue:0,purple:0,stone:0,crystal:0,titan:0},carry:{feed:0,egg:0,truffle:0,milk:0},feed:0,siloN:0,siloVal:0,trainVal:0,goal:0,
+ S:{mowed:0,hay:0,stand:0,stored:0,by:[0,0,0,0,0,0,0],fed:[0,0,0],items:{egg:0,truffle:0,milk:0}},train:false,wopen:[true,false,false,false,false,false,false],ws:[0,1,2,3,4,5,6].map(i=>i?[{n:0,v:0},{n:0,v:0}]:null),wtv:[0,0,0,0,0,0,0],cf:0,pens:PENS.map(()=>({n:0,stock:0,t:0,food:0})),px:705,py:420,pa:0,area:0,levels:[0,1,2,3,4,5,6].map(i=>({done:false,active:i===0,gas:0,best:null,stars:0,par:0})),lp:[0,0,0,0,0,0,0],hand:{hired:false,spd:0,cap:0}});
 let G=fresh();
 function earn(n){G.cf=(G.cf||0)+n*PAY;const w=Math.floor(G.cf+1e-9);G.cf-=w;G.coins+=w;return w}
 const P={x:1400,y:420,vx:0,vy:0,a:0,mode:'drive',step:0};
@@ -961,6 +969,52 @@ function blocked(x,y){const r=P.mode==='drive'?18:11;
 let AC=null,humG=null,humO=null,muted=false,snipT=0,coinT=0;
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=58;f.type='lowpass';f.frequency.value=240;g.gain.value=0;o.connect(f).connect(g).connect(AC.destination);o.start();humG=g;humO=o}catch(e){AC=null}}
 function tone(f,d,type,v,slide=1,delay=0){if(!AC||muted)return;try{const t0=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(slide!==1)o.frequency.exponentialRampToValueAtTime(f*slide,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0008,t0+d);o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+d+.02)}catch(e){}}
+/* ---------- music: an original little bluegrass loop in G, synthesized live ----------
+   banjo forward rolls (plucked-string synthesis), boom-chick guitar, upright bass, and a fiddle tune every other time through */
+const MUS={on:true,g:null,timer:null,next:0,step:0,bufs:{}};
+const BPM=116,E8=60/BPM/2,mtof=m=>440*2**((m-69)/12);
+const PROG=['G','G','C','G','G','G','D','D','G','G','C','C','G','D','G','G'];
+const CH={G:{b:[55,59,62],gt:[50,55,59],bs:[43,38]},C:{b:[60,64,67],gt:[52,55,60],bs:[36,43]},D:{b:[62,66,69],gt:[50,54,57],bs:[38,45]}};
+const ROLLS=[[0,1,3,2,0,3,1,2],[2,1,0,3,2,1,0,3],[0,2,3,1,0,2,3,1]];
+const TUNE=[[[71,2],[74,2],[76,2],[74,2]],[[71,2],[69,1],[67,1],[69,2],[71,2]],[[72,3],[76,1],[79,2],[76,2]],[[74,4],[71,2],[67,2]],
+ [[67,1],[69,1],[71,2],[74,2],[71,2]],[[76,2],[74,2],[71,2],[69,2]],[[69,2],[66,2],[69,2],[74,2]],[[74,3],[72,1],[69,2],[66,2]],
+ [[67,2],[71,2],[74,2],[79,2]],[[76,2],[74,2],[71,4]],[[72,2],[76,2],[79,2],[76,2]],[[74,2],[72,2],[69,2],[67,2]],
+ [[71,2],[74,2],[79,2],[74,2]],[[74,2],[72,2],[69,2],[66,2]],[[67,4],[71,2],[74,2]],[[67,6],[0,2]]];
+function pluckBuf(m,kind){const key=kind+m;if(MUS.bufs[key])return MUS.bufs[key];
+ const sr=AC.sampleRate,f=mtof(m),dur=kind==='bass'?1.3:kind==='gtr'?.9:.8,damp=kind==='bass'?.9985:kind==='gtr'?.996:.9955,bright=kind==='banjo'?1:kind==='gtr'?.55:.3;
+ const n=(sr*dur)|0,p=Math.max(2,Math.round(sr/f)),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0),w=new Float32Array(p);
+ for(let i=0;i<p;i++)w[i]=Math.random()*2-1;
+ if(bright<1)for(let k=0;k<3;k++)for(let i=1;i<p;i++)w[i]=w[i]*bright+w[i-1]*(1-bright);
+ let ix=0,pk=0;for(let i=0;i<n;i++){const c=w[ix],nx=w[(ix+1)%p];w[ix]=damp*.5*(c+nx);d[i]=c;const a=Math.abs(c);if(a>pk)pk=a;ix=(ix+1)%p}
+ for(let i=0;i<n;i++)d[i]/=pk||1;
+ return MUS.bufs[key]={b,rate:f*p/sr}}
+function pluck(m,t,kind,v,cut=0){try{const P2=pluckBuf(m,kind),src=AC.createBufferSource(),g=AC.createGain(),fl=AC.createBiquadFilter();
+ src.buffer=P2.b;src.playbackRate.value=P2.rate;
+ if(kind==='banjo'){fl.type='peaking';fl.frequency.value=2400;fl.gain.value=6;fl.Q.value=.9}else{fl.type='lowpass';fl.frequency.value=kind==='bass'?520:2600}
+ g.gain.setValueAtTime(v,t);if(cut)g.gain.setTargetAtTime(0,t+cut,.03);
+ src.connect(fl).connect(g).connect(MUS.g);src.start(t);src.stop(t+(cut?cut+.2:1.3))}catch(e){}}
+function fiddle(m,t,dur){try{const f=mtof(m),g=AC.createGain(),lp=AC.createBiquadFilter(),lfo=AC.createOscillator(),lg=AC.createGain(),end=t+dur*.94;
+ lp.type='lowpass';lp.frequency.value=2300;lp.Q.value=1.2;lfo.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.007,t+Math.min(.25,dur*.6));lfo.connect(lg);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.055,t+.05);g.gain.setValueAtTime(.05,Math.max(t+.06,end-.05));g.gain.linearRampToValueAtTime(0,end);
+ for(const dt of[1,1.004]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f*dt;lg.connect(o.frequency);o.connect(lp);o.start(t);o.stop(end+.05)}
+ lp.connect(g).connect(MUS.g);lfo.start(t);lfo.stop(end+.05)}catch(e){}}
+function playStep(s,t){const bar=(s>>3)%16,e=s&7,loop=s>>7,c=CH[PROG[bar]],sw=e&1?E8*.12:0,tt=t+sw,fid=loop%2===1;
+ // bass: root and fifth, with a walking G-run into the top of the form
+ if(bar===15&&e>=4)pluck([45,46,47,50][e-4],tt,'bass',.5);
+ else if(e===0||e===4)pluck(c.bs[e?1:0],tt,'bass',.55);
+ // guitar: the "chick" on beats 2 and 4
+ if(e===2||e===6)c.gt.forEach((m,k)=>pluck(m,tt+k*.012,'gtr',.16,.16));
+ // banjo rolls, with the high G drone string
+ const roll=ROLLS[(bar+loop)%ROLLS.length],ix=roll[e],note=ix===3?67:c.b[ix];
+ pluck(note,tt,'banjo',(fid?.13:.2)*(e===0?1.15:1));
+ // fiddle tune on alternate passes
+ if(fid&&e===0){let o=0;for(const[m,len]of TUNE[bar]){if(m)fiddle(m,t+o*E8+(o&1?E8*.12:0),len*E8);o+=len}}}
+function musicTick(){if(!AC||!MUS.g)return;const want=MUS.on&&!muted&&started?.5:0;
+ try{MUS.g.gain.setTargetAtTime(want,AC.currentTime,.25)}catch(e){}
+ if(MUS.next<AC.currentTime-.05)MUS.next=AC.currentTime+.05;
+ if(!want){MUS.next=AC.currentTime+.1;return}
+ while(MUS.next<AC.currentTime+.4){playStep(MUS.step,MUS.next);MUS.next+=E8;MUS.step++}}
+function musicStart(){if(!AC||MUS.timer)return;try{MUS.g=AC.createGain();MUS.g.gain.value=0;MUS.g.connect(AC.destination);MUS.next=AC.currentTime+.3;MUS.step=0;MUS.timer=setInterval(musicTick,80)}catch(e){}}
 const sfx={
  snip(){if(T<snipT)return;snipT=T+.055;tone(650+Math.random()*500,.05,'triangle',.035,.55)},
  coin(){if(T<coinT)return;coinT=T+.08;tone(988,.07,'square',.025);tone(1319,.12,'square',.025,1,.06)},
@@ -1116,7 +1170,7 @@ let shopCoins=-1;
 function renderShop(){shopCoins=G.coins;
  let h=`<div class="shead"><h2>Upgrade Shed</h2><span class="purse"><span><i class="coin g"></i>${fmt(G.coins)}</span></span></div><div class="cards">`;
  for(const u of UPS){const n=G.U[u.k],lv=u.k==='power'?n:n+1,maxed=false,c=u.cost(n),ok=!maxed&&G.coins>=c,nxt=TYPES.find(t=>t.minP===n+1);
-  h+=`<div class="card"><div class="ct">${u.name}<span>Lv ${lv}</span></div><div class="ce">${u.lab} ${u.val(n)}${maxed?'':' → '+u.val(n+1)}</div>${u.k==='power'&&!maxed?`<div class="cn">${nxt?`Next: cuts ${nxt.name.toLowerCase()}`:(()=>{const st=TYPES[TYPES.length-1],a=hitsFor(n,st),b=hitsFor(n+1,st);return a<=1?'Crushes stone grass in one swipe':`Stone grass: ${a} hits → ${b===1?'one swipe':b+' hits'}`})()}</div>`:''}<button data-up="${u.k}" ${ok?'':'disabled'}>${maxed?'Maxed':`<i class="coin g"></i>${fmt(c)}`}</button></div>`}
+  h+=`<div class="card"><div class="ct">${u.name}<span>Lv ${lv}</span></div><div class="ce">${u.lab} ${u.val(n)}${maxed?'':' → '+u.val(n+1)}</div>${u.k==='power'&&!maxed?`<div class="cn">${nxt?`Next: cuts ${nxt.name.toLowerCase()}`:(()=>{const st=TYPES[TYPES.length-1],a=hitsFor(n,st),b=hitsFor(n+1,st);return a<=1?`Crushes ${st.name.toLowerCase()} in one swipe`:`${st.name}: ${a} hits → ${b===1?'one swipe':b+' hits'}`})()}</div>`:''}<button data-up="${u.k}" ${ok?'':'disabled'}>${maxed?'Maxed':`<i class="coin g"></i>${fmt(c)}`}</button></div>`}
  h+='</div><div class="sec">Animals</div><div class="cards">';
  PENS.forEach((p,k)=>{const s=G.pens[k],open=G.level>=p.lvl,c=Math.round(p.cost*1.4**Math.max(0,s.n-p.start)),maxed=false,ok=open&&!maxed&&G.coins>=c;
   h+=`<div class="card"><div class="ct">${p.an}<span>${open?s.n+' owned':'Rank '+p.lvl}</span></div><div class="ce">Eats ${p.eat} feed, makes ${p.noun} worth ${Math.round(ITEMS[p.item].val*PAY)}</div><button data-an="${k}" ${ok?'':'disabled'}>${!open?'Locked':maxed?'Pen full':`<i class="coin g"></i>${fmt(c)}`}</button></div>`});
@@ -1169,7 +1223,7 @@ function updTrain(dt){if(!G.train){TR.st='away';TR.t=3;return}
   if(loadT>.08&&G.siloN>0){loadT=0;const m=Math.max(1,Math.ceil(G.siloN/10)),v=Math.round(G.siloVal*m/G.siloN);G.siloN-=m;G.siloVal-=v;G.trainVal+=v;TR.n+=m;spray(TRACKX+8,696,'#d8c44a','#9be064',2);TR.t=Math.max(TR.t,.5)}
   if(TR.t<=0&&G.siloN<=0){TR.st='leave';TR.v=0;if(started)sfx.whistle()}}
  else if(TR.st==='leave'){TR.v=Math.min(320,TR.v+140*dt);TR.y+=TR.v*dt;
-  if(TR.y-TRAINLEN>WH+20){const got=earn(G.trainVal);if(got>0){G.S.hay+=got;if(started){toast(`The train sold your hay at the market! +${got} coins`);sfx.coin();popEl('coinChip')}}G.trainVal=0;TR.n=0;TR.st='away';TR.t=12}}
+  if(TR.y-TRAINLEN>1520){const got=earn(G.trainVal);if(got>0){G.S.hay+=got;if(started){toast(`The train sold your hay at the market! +${got} coins`);sfx.coin();popEl('coinChip')}}G.trainVal=0;TR.n=0;TR.st='away';TR.t=12}}
  if(TR.st!=='away'&&Math.random()<dt*(TR.st==='load'?4:12))smoke.push({x:TRACKX,y:TR.y-14,r:6,life:1.4});
 }
 function updSmoke(dt){for(let i=smoke.length-1;i>=0;i--){const q=smoke[i];q.life-=dt;q.r+=dt*10;q.y-=dt*14;q.x+=dt*10;if(q.life<=0)smoke.splice(i,1)}if(smoke.length>160)smoke.splice(0,smoke.length-160)}
@@ -1203,7 +1257,21 @@ const WILD=[null,
   river:null,bridges:[],ponds:[],depots:[[170,740],[1640,1110]],clears:[[40,640,300,260],[1500,1020,280,240]],
   rail:[[1560,1420],[1560,1250],[1560,1100],[1560,990],[1490,880],[1300,860],[1150,840],[1110,700],[1080,560],[900,500],[650,466],[420,462],[250,468],[135,520],[90,610],[90,800],[90,1000],[90,1420]],
   trees:{clusters:3,loners:10,kinds:['deadtree','bare','pine']},rocks:{n:18,kind:''},
-  walls:[[[420,0],[420,430]],[[420,580],[420,1300]],[[900,300],[1300,300],[1300,800]],[[850,1000],[1480,1000]],[[1600,0],[1600,260]],[[700,700],[1000,700]]],wallKind:'cliff'}
+  walls:[[[420,0],[420,430]],[[420,580],[420,1300]],[[900,300],[1300,300],[1300,800]],[[850,1000],[1480,1000]],[[1600,0],[1600,260]],[[700,700],[1000,700]]],wallKind:'cliff'},
+ {name:'Crystal Grotto',theme:5,sec:4,x:2600,y:1700,w:1800,h:1300,seed:2718,start:[300,1160],
+  blurb:'Crystal wheat glitters in a grotto of shining crystal walls and glowing pools. Find the doorways and plan your loops.',
+  hint:'Crystal walls split the grotto into rooms. Each room has a doorway, so mow one room at a time and do not double back.',
+  river:null,bridges:[],ponds:[[1000,520,105,'glow'],[270,300,75,'glow'],[1350,1060,70,'glow']],depots:[[190,1090],[1620,1110]],clears:[[60,1010,290,260],[1490,1020,290,240]],
+  rail:[[110,-90],[110,400],[110,800],[110,1100],[135,1235],[330,1262],[900,1262],[1400,1262],[1530,1190],[1540,1100],[1540,950],[1550,820],[1660,690],[1800,630],[1920,610]],
+  trees:{clusters:5,loners:8,kinds:['magic','magic','dark']},rocks:{n:6,kind:''},
+  walls:[[[450,0],[450,420]],[[450,600],[450,950]],[[800,250],[1250,250]],[[1250,250],[1250,600]],[[700,800],[1300,800]],[[1600,280],[1600,560]]],wallKind:'crystal'},
+ {name:'Titanium Forge',theme:6,sec:5,x:4600,y:1700,w:1900,h:1300,seed:6061,start:[280,780],
+  blurb:'Titanium wheat grows on hot black rock between lava pools and basalt cliffs. Bring your strongest blades.',
+  hint:'Basalt cliffs and lava pools block the way. Squeeze through the passes, and drive slowly so your blades can chew through titanium wheat.',
+  river:null,bridges:[],ponds:[[880,620,85,'lava'],[300,330,75,'lava'],[1650,420,80,'lava']],depots:[[190,700],[1700,1110]],clears:[[40,600,300,260],[1560,1010,300,250]],
+  rail:[[110,-90],[110,300],[110,600],[110,900],[150,1100],[330,1250],[900,1262],[1400,1262],[1580,1200],[1620,1100],[1620,900],[1660,760],[1800,690],[2020,660]],
+  trees:{clusters:3,loners:8,kinds:['deadtree','bare','deadtree']},rocks:{n:10,kind:''},
+  walls:[[[500,0],[500,480]],[[500,680],[500,1150]],[[850,300],[1350,300]],[[1350,300],[1350,700]],[[850,950],[1400,950]],[[1100,520],[1100,780]]],wallKind:'basalt'}
 ];
 const RHW=44;
 const inRect=(x,y,r)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;
@@ -1222,7 +1290,7 @@ function buildWild(w,L){const ox=w.x,oy=w.y,P_=([x,y])=>[ox+x,oy+y];w.L=L;w.rect
  w.stops=w.dep.slice().sort((a,b)=>a.stop-b.stop);
  w.railD=(x,y)=>{let m=1e9;for(const q of w.rp){const dx=x-q[0];if(dx>m||-dx>m)continue;const e=Math.hypot(dx,y-q[1]);if(e<m)m=e}return m};
  w.cl=w.clears.map(([x,y,ww,hh])=>({x:ox+x,y:oy+y,w:ww,h:hh}));
- w.stamps=[];const ends=[];const gap=w.wallKind==='cliff'?40:34;
+ w.stamps=[];const ends=[];const gap=w.wallKind==='cliff'||w.wallKind==='basalt'?40:34;
  for(const line of w.walls){const pts=line.map(P_);ends.push(pts[0],pts[pts.length-1]);
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/gap));
    for(let k=i?1:0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n;if(x<ox-5||x>ox+w.w+5||y<oy-5||y>oy+w.h+5)continue;w.stamps.push({x,y,v:(w.stamps.length*7)%5})}}}
@@ -1284,14 +1352,14 @@ for(let ty=0;ty<TH;ty++)for(let tx=0;tx<TW;tx++){const x=tx*TILE+24,y=ty*TILE+24
   if(pen>=0)t=[GG.CAMP,GG.MUD,GG.PASTURE][pen];else if(inR(x,y,GARDEN))t=GG.SOIL;else if(PATHT.has(tx+','+ty))t=GG.PATH}
  GT[ty*TW+tx]=t}
 function gAt(x,y){x=x<0?0:x>=TW?TW-1:x;y=y<0?0:y>=TH?TH-1:y;return GT[y*TW+x]}
-const FG=[['#7cb653','#8cc35e'],['#d4ad48','#e6c464'],['#dfe8f0','#f4f8fb'],['#b597c6','#c4a8d4'],['#8a8466','#a29b78']];
-const FR=['#5f9a3e','#a8842e','#b9c9d6','#8a6aa0','#6e6a52'];
+const FG=[['#7cb653','#8cc35e'],['#d4ad48','#e6c464'],['#dfe8f0','#f4f8fb'],['#b597c6','#c4a8d4'],['#8a8466','#a29b78'],['#bcc8e6','#d0daf2'],['#4f4b52','#5f5a62']];
+const FR=['#5f9a3e','#a8842e','#b9c9d6','#8a6aa0','#6e6a52','#8e9cc0','#2f2c33'];
 function paintFarm(g,x0,y0,x1,y1){
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){g.fillStyle=mix('#4f8f3c','#67a646',fbm(x*.13,y*.13,1));g.fillRect(x*TILE,y*TILE,TILE+1,TILE+1)}
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const h=hash2(x,y,2),t=gAt(x,y);if(h>.4||(t!==GG.GRASS&&t!==GG.PASTURE))continue;
   const cx=(x+hash2(x,y,3))*TILE,cy=(y+hash2(x,y,4))*TILE,gr=g.createRadialGradient(cx,cy,0,cx,cy,44),light=h<.2;
   gr.addColorStop(0,light?'rgba(150,200,90,0.22)':'rgba(30,70,30,0.2)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(cx-44,cy-44,88,88)}
- for(let t=0;t<5;t++)blobLayer(g,x0,y0,x1,y1,(tt)=>tt===GG.F+t,FR[t],null,.84,.76,(x,y)=>mix(FG[t][0],FG[t][1],fbm(x*.25,y*.25,60+t)));
+ for(let t=0;t<FG.length;t++)blobLayer(g,x0,y0,x1,y1,(tt)=>tt===GG.F+t,FR[t],null,.84,.76,(x,y)=>mix(FG[t][0],FG[t][1],fbm(x*.25,y*.25,60+t)));
  g.save();g.beginPath();for(const z of ZONES)g.rect(z.x,z.y,z.w,z.h);g.clip();
  for(const z of ZONES)if(!z.wild)for(let y=z.y;y<z.y+z.h;y+=80){g.fillStyle='rgba(255,255,255,0.08)';g.fillRect(z.x,y,z.w,40)}
  g.restore();
@@ -1314,12 +1382,14 @@ function paintFarm(g,x0,y0,x1,y1){
   else if(t===GG.MUD&&h<.45){g.fillStyle='rgba(70,45,25,0.55)';ell(g,X+12+h*30,Y_+18+hash2(x,y,9)*18,10+h*10,5);g.fill()}
   else if(t===GG.F+1&&h<.7){g.strokeStyle='rgba(150,110,40,0.55)';g.lineWidth=1.5;for(let i=0;i<5;i++){const sx=X+hash2(x,y,70+i)*42+3,sy=Y_+hash2(x,y,75+i)*42+5;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+1,sy-5);g.stroke()}}
   else if(t===GG.F+4&&h<.5){g.fillStyle='#7d7860';g.strokeStyle='rgba(36,23,14,0.5)';g.lineWidth=1.2;ell(g,X+10+h*28,Y_+20+hash2(x,y,9)*16,5,3.5);g.fill();g.stroke()}
+  else if(t===GG.F+5&&h<.4){const cx=X+8+h*30,cy=Y_+18+hash2(x,y,9)*18;g.fillStyle=h<.2?'#e6dcff':'#c6f2ff';g.strokeStyle='rgba(50,40,90,0.55)';g.lineWidth=1.1;g.beginPath();g.moveTo(cx,cy-7);g.lineTo(cx+3,cy);g.lineTo(cx,cy+2);g.lineTo(cx-3,cy);g.closePath();g.fill();g.stroke()}
+  else if(t===GG.F+6){if(h<.3){g.strokeStyle='rgba(20,16,22,0.7)';g.lineWidth=1.6;const cx=X+6+h*30,cy=Y_+10+hash2(x,y,9)*24;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+9,cy+4);g.lineTo(cx+14,cy+2);g.moveTo(cx+9,cy+4);g.lineTo(cx+11,cy+11);g.stroke()}else if(h>.86){g.fillStyle='rgba(255,140,50,0.75)';circ(g,X+12+h*20,Y_+14+hash2(x,y,9)*20,2);g.fill()}}
  }
  // garden furrows
  g.save();g.beginPath();g.rect(GARDEN.x,GARDEN.y,GARDEN.w,GARDEN.h);g.clip();g.strokeStyle='rgba(40,25,12,0.45)';g.lineWidth=3;
  for(let r=0;r<4;r++){const yy=GARDEN.y+22+r*26;g.beginPath();g.moveTo(GARDEN.x+8,yy+4);g.lineTo(GARDEN.x+GARDEN.w-8,yy+4);g.stroke()}g.restore();
  // railroad: ties and rails
- const ry0=Math.max(0,y0*TILE),ry1=Math.min(WH,y1*TILE);
+ const ry0=Math.max(0,y0*TILE),ry1=Math.min(1500,y1*TILE);
  g.lineWidth=1.5;g.strokeStyle='rgba(36,23,14,0.6)';
  for(let y=Math.floor(ry0/22)*22;y<ry1;y+=22){g.fillStyle='#7a5233';rr(g,TRACKX-23,y,46,8,2);g.fill();g.stroke()}
  for(const rx of[TRACKX-13,TRACKX+8]){g.fillStyle='#8a8f96';g.fillRect(rx,ry0,5,ry1-ry0);g.fillStyle='#dfe3e8';g.fillRect(rx,ry0,1.6,ry1-ry0);g.fillStyle='rgba(36,23,14,0.55)';g.fillRect(rx+4,ry0,1,ry1-ry0)}
@@ -1335,7 +1405,7 @@ function getChunk(a,b){const key=a+','+b;let c=chunks.get(key);
  return c}
 
 /* ---------- tall grass tufts, inked like the Goblin Game ---------- */
-const TALL=['#4c8a33','#b8903a','#94bfd4','#74519a','#77736a'];
+const TALL=['#4c8a33','#b8903a','#94bfd4','#74519a','#77736a','#7fb6d6','#5f6874'];
 function bladeTuft(g,c1,c2,B){
  g.fillStyle='rgba(15,28,12,0.28)';ell(g,0,0,12,3.6);g.fill();
  g.strokeStyle='rgba(36,23,14,0.6)';g.lineWidth=1.3;g.lineJoin='round';
@@ -1350,18 +1420,26 @@ function tuftSprite(t){return sprite('tuft'+t,36,40,18,32,(g)=>{
  else if(t===2){bladeTuft(g,'#4f8fb6','#e3f5ff',TB);g.fillStyle='#ffffff';for(const[o,l,h]of TB){if(h<18)continue;ell(g,o+l*h*.6,-h+1,2.6,1.8);g.fill()}}
  else if(t===3){bladeTuft(g,'#5e3a8a','#c39be6',TB);g.strokeStyle='rgba(36,23,14,0.7)';g.lineWidth=1.2;
   for(const[bx,by]of[[-7,-14],[5,-18],[0,-24]]){g.fillStyle='#e0408a';circ(g,bx,by,3);g.fill();g.stroke();g.fillStyle='#ffd0e4';circ(g,bx-1,by-1,1);g.fill()}}
+ else if(t===5){bladeTuft(g,'#3d6f96','#a8d8ee',[[-6,-.4,10],[0,0,12],[6,.4,10]]);g.lineCap='round';
+  for(const[o,l,h]of[[-7,-.35,22],[-2,-.1,27],[3,.15,25],[8,.4,20]]){const tx=o+l*h*.4;g.strokeStyle='#5a8fb4';g.lineWidth=1.8;g.beginPath();g.moveTo(o,0);g.lineTo(tx,-h+5);g.stroke();
+   g.fillStyle=h>23?'#c9f4ff':'#ddd0ff';g.strokeStyle='rgba(30,30,70,0.75)';g.lineWidth=1.2;g.beginPath();g.moveTo(tx,-h-7);g.lineTo(tx+3.4,-h);g.lineTo(tx,-h+5);g.lineTo(tx-3.4,-h);g.closePath();g.fill();g.stroke();
+   g.strokeStyle='rgba(255,255,255,0.9)';g.lineWidth=1;g.beginPath();g.moveTo(tx-1,-h-4);g.lineTo(tx-1.8,-h);g.stroke()}}
+ else if(t===6){bladeTuft(g,'#3e4650','#b8c2cc',[[-6,-.4,10],[0,0,12],[6,.4,10]]);g.lineCap='round';
+  for(const[o,l,h]of[[-7,-.35,21],[-2,-.1,26],[3,.15,24],[8,.4,19]]){const tx=o+l*h*.4;g.strokeStyle='#5d6672';g.lineWidth=2;g.beginPath();g.moveTo(o,0);g.lineTo(tx,-h+4);g.stroke();
+   const gd=g.createLinearGradient(tx-3,0,tx+3,0);gd.addColorStop(0,'#8a95a2');gd.addColorStop(.45,'#f4f7fa');gd.addColorStop(1,'#7d8794');g.fillStyle=gd;g.strokeStyle='rgba(20,22,28,0.85)';g.lineWidth=1.3;rr(g,tx-3,-h-5,6,10,2.5);g.fill();g.stroke();
+   g.strokeStyle='rgba(40,46,56,0.7)';g.lineWidth=1;g.beginPath();g.moveTo(tx-3,-h);g.lineTo(tx+3,-h);g.stroke()}}
  else{bladeTuft(g,'#565b64','#d3d8e0',[[-8,-.3,14],[-3,-.1,19],[2,.1,22],[7,.35,15]]);
   g.fillStyle='#8d8a84';g.strokeStyle=INK;g.lineWidth=1.6;ell(g,1,-3,9,5.5);g.fill();g.stroke();g.fillStyle='#b5b2aa';ell(g,-1,-5,4,2);g.fill()}
 })}
-const TUFTS=[0,1,2,3,4].map(tuftSprite);
+const TUFTS=TYPES.map((_,t)=>tuftSprite(t));
 /* regrown grass (already cleared once) gets a paler, washed-out shade so never-cut grass stands out */
 const TUFTS_R=TUFTS.map(sp=>{const cv=makeCanvas(sp.cv.width,sp.cv.height),g=cv.getContext('2d');g.drawImage(sp.cv,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(226,222,140,0.34)';g.fillRect(0,0,cv.width,cv.height);return{cv,ax:sp.ax,ay:sp.ay}});
-const TALL_R=['#7d9a48','#c9a964','#b2d0de','#957daf','#96928a'];
-const faded=i=>{const L=cellLvl[i];return ever[i]&&L>=0&&!G.levels[L].done};
+const TALL_R=['#7d9a48','#c9a964','#b2d0de','#957daf','#96928a','#a9c8dc','#9aa2ac'];
+const faded=i=>{const L=cellLvl[i]>=0?cellLvl[i]:(ZONES[zi[i]].wild?-1:0);return ever[i]&&L>=0&&!G.levels[L].done};
 function drawTufts(x0,y0,x1,y1){
  const g0=Math.max(0,(x0/CS|0)-1),g1=Math.min(GW-1,(x1/CS|0)+1),h0=Math.max(0,(y0/CS|0)-1),h1=Math.min(GH-1,(y1/CS|0)+2);
  let last=-2;
- for(let gy=h0;gy<=h1;gy++)for(let gx=g0;gx<=g1;gx++){const i=gy*GW+gx,t=ct[i];if(t<0||hp[i]<=0||gr[i]<.3)continue;const k=faded(i)?t+5:t;if(k!==last){ctx.fillStyle=k>4?TALL_R[t]:TALL[t];last=k}ctx.fillRect(gx*CS,gy*CS+3,CS,CS)}
+ for(let gy=h0;gy<=h1;gy++)for(let gx=g0;gx<=g1;gx++){const i=gy*GW+gx,t=ct[i];if(t<0||hp[i]<=0||gr[i]<.3)continue;const k=faded(i)?t+10:t;if(k!==last){ctx.fillStyle=k>=10?TALL_R[t]:TALL[t];last=k}ctx.fillRect(gx*CS,gy*CS+3,CS,CS)}
  for(let gy=h0;gy<=h1;gy++)for(let gx=g0;gx<=g1;gx++){const i=gy*GW+gx,t=ct[i];if(t<0||hp[i]<=0)continue;
   const g=gr[i];let s=g<1?1+2.7*(g-1)**3+1.7*(g-1)**2:1;s*=.55+.45*hp[i]/TYPES[t].hp;if(s<=.02)continue;
   const sp=(faded(i)?TUFTS_R:TUFTS)[t],sw=Math.sin(T*1.7+gx*.45+gy*.3)*1.2,px=gx*CS+10+jx[i]+sw,py=gy*CS+17+jy[i],w=sp.cv.width/SCALE*s,h=sp.cv.height/SCALE*s;
@@ -1623,11 +1701,13 @@ function draw(){
 
 /* ================= wild level visuals, level flow, and the farmhand ================= */
 function riverPath(g,R){g.beginPath();g.moveTo(R[0][0],R[0][1]);for(let i=1;i<R.length;i++)g.lineTo(R[i][0],R[i][1])}
-const POND_STYLE={water:[['#bfa465',16],['#e2cd96',10],['#7fbde3',0],['#5a9ad0',-12],['#3b80c2',-24]],ice:[['#9fb3c4',14],['#e2f2fb',9],['#b9def1',0],['#a6d2ea',-14],['#9bcbe6',-30]],swamp:[['#4a5228',14],['#5f6436',9],['#4b6a44',0],['#3d5a3e',-14],['#2f4a36',-28]]};
+const POND_STYLE={water:[['#bfa465',16],['#e2cd96',10],['#7fbde3',0],['#5a9ad0',-12],['#3b80c2',-24]],ice:[['#9fb3c4',14],['#e2f2fb',9],['#b9def1',0],['#a6d2ea',-14],['#9bcbe6',-30]],swamp:[['#4a5228',14],['#5f6436',9],['#4b6a44',0],['#3d5a3e',-14],['#2f4a36',-28]],glow:[['#5b4a8a',14],['#8f7fd0',9],['#86e6ee',0],['#5cc8dc',-14],['#3fb0d0',-30]],lava:[['#1e1a1e',16],['#3a2c2a',10],['#ff8a2a',0],['#ff6a1a',-16],['#ffc94a',-40]]};
 function paintWild(g,w){g.save();g.beginPath();g.rect(w.x,w.y,w.w,w.h);g.clip();g.lineCap='round';g.lineJoin='round';
  if(w.riv)for(const[c,d]of POND_STYLE.water){g.strokeStyle=c;g.lineWidth=(RHW+d)*2;riverPath(g,w.riv);g.stroke()}
  for(const p of w.pd){for(const[c,d]of POND_STYLE[p.st]){g.fillStyle=c;circ(g,p.x,p.y,Math.max(4,p.r+d));g.fill()}
   if(p.st==='ice'){g.strokeStyle='rgba(255,255,255,0.75)';g.lineWidth=2;for(let k=0;k<5;k++){const a=k*1.3+.4;g.beginPath();g.moveTo(p.x+Math.cos(a)*p.r*.15,p.y+Math.sin(a)*p.r*.15);g.lineTo(p.x+Math.cos(a+.2)*p.r*.55,p.y+Math.sin(a+.2)*p.r*.55);g.lineTo(p.x+Math.cos(a-.1)*p.r*.8,p.y+Math.sin(a-.1)*p.r*.8);g.stroke()}}
+  else if(p.st==='glow'){for(let k=0;k<9;k++){const a=k*TAU/9+.3,x=p.x+Math.cos(a)*(p.r+6),y=p.y+Math.sin(a)*(p.r+6)*.9;g.fillStyle=k%2?'#d9c8ff':'#b8f0ff';g.strokeStyle='rgba(40,30,80,0.8)';g.lineWidth=1.4;g.beginPath();g.moveTo(x,y-14-(k%3)*4);g.lineTo(x+5,y);g.lineTo(x-5,y);g.closePath();g.fill();g.stroke()}}
+  else if(p.st==='lava'){g.fillStyle='#2a2226';g.strokeStyle='rgba(255,120,40,0.8)';g.lineWidth=2;for(const[a,d,r]of[[.5,.5,14],[2.4,.45,11],[4.2,.55,16]]){const x=p.x+Math.cos(a)*p.r*d,y=p.y+Math.sin(a)*p.r*d;ell(g,x,y,r,r*.7);g.fill();g.stroke()}}
   else{g.strokeStyle=INK;g.lineWidth=1.4;for(const[a,d]of[[.6,.55],[2.2,.4],[3.9,.62],[5.1,.3]]){const x=p.x+Math.cos(a)*p.r*d,y=p.y+Math.sin(a)*p.r*d;g.fillStyle=p.st==='swamp'?'#6f8a3a':'#5f9a3e';g.beginPath();g.ellipse(x,y,10,7,0,.4,TAU-.1);g.lineTo(x,y);g.closePath();g.fill();g.stroke()}}}
  if(w.rp){const P2=w.rp,nr=i=>{const a=P2[Math.max(0,i-1)],b=P2[Math.min(P2.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l]},wet=i=>w.riv&&riverDist(w.riv,P2[i][0],P2[i][1])<RHW+18;
   for(const[c,lw]of[['#9a8460',58],['#b8a37f',48]]){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();let on=false;for(let i=0;i<P2.length;i++){if(wet(i)){on=false;continue}if(on)g.lineTo(P2[i][0],P2[i][1]);else{g.moveTo(P2[i][0],P2[i][1]);on=true}}g.stroke()}
@@ -1642,7 +1722,9 @@ function drawWater(x0,y0,x1,y1){ctx.lineCap='round';
  for(const w of WILD){if(!w||x1<w.x||x0>w.x+w.w)continue;
   if(w.riv){ctx.strokeStyle='rgba(225,242,255,0.4)';ctx.lineWidth=2;for(let i=2;i<w.riv.length-2;i+=3){const x=w.riv[i][0],y=w.riv[i][1];if(y<y0-40||y>y1+40||w.br.some(b=>Math.abs(y-b.cy)<40))continue;const h=hash2(i,3,9),ox=(h-.5)*RHW*1.1,oy=((T*24+h*60)%30)-15,wv=Math.sin(T*2+h*6)*1.5;ctx.beginPath();ctx.moveTo(x+ox-5,y+oy+wv);ctx.quadraticCurveTo(x+ox,y+oy-2+wv,x+ox+5,y+oy+wv);ctx.stroke()}}
   for(const p of w.pd){if(p.x+p.r<x0||p.x-p.r>x1||p.y+p.r<y0||p.y-p.r>y1)continue;
-   if(p.st==='ice'){for(let k=0;k<7;k++){const a=hash2(k,5,p.r)*TAU,rr2=p.r*.75*hash2(k,6,p.r),tw=.5+.5*Math.sin(T*3+k*1.7);ctx.globalAlpha=tw;ctx.fillStyle='#ffffff';const x=p.x+Math.cos(a)*rr2,y=p.y+Math.sin(a)*rr2;ctx.fillRect(x-1,y-4,2,8);ctx.fillRect(x-4,y-1,8,2)}ctx.globalAlpha=1}
+   if(p.st==='lava'){ctx.save();ctx.globalCompositeOperation='lighter';const gl=ctx.createRadialGradient(p.x,p.y,p.r*.3,p.x,p.y,p.r*1.5);gl.addColorStop(0,'rgba(255,120,40,0.22)');gl.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=gl;circ(ctx,p.x,p.y,p.r*1.5);ctx.fill();ctx.restore();
+    for(let k=0;k<6;k++){const ph=(T*.7+hash2(k,4,p.r))%1,a=hash2(k,5,p.r)*TAU,rr2=p.r*.6*hash2(k,6,p.r),x=p.x+Math.cos(a)*rr2,y=p.y+Math.sin(a)*rr2;ctx.globalAlpha=1-ph;ctx.fillStyle='#ffe07a';ctx.strokeStyle='#c2410c';ctx.lineWidth=1.2;circ(ctx,x,y,2+ph*5);ctx.fill();ctx.stroke()}ctx.globalAlpha=1}
+   else if(p.st==='ice'||p.st==='glow'){for(let k=0;k<7;k++){const a=hash2(k,5,p.r)*TAU,rr2=p.r*.75*hash2(k,6,p.r),tw=.5+.5*Math.sin(T*3+k*1.7);ctx.globalAlpha=tw;ctx.fillStyle=p.st==='glow'?'#f0e8ff':'#ffffff';const x=p.x+Math.cos(a)*rr2,y=p.y+Math.sin(a)*rr2;ctx.fillRect(x-1,y-4,2,8);ctx.fillRect(x-4,y-1,8,2)}ctx.globalAlpha=1}
    else{ctx.strokeStyle=p.st==='swamp'?'rgba(190,210,140,0.35)':'rgba(225,242,255,0.4)';ctx.lineWidth=2;for(let k=0;k<6;k++){const a=hash2(k,7,3)*TAU,rr2=p.r*.7*hash2(k,8,3),x=p.x+Math.cos(a)*rr2,y=p.y+Math.sin(a)*rr2+Math.sin(T*1.5+k)*2;ctx.beginPath();ctx.moveTo(x-5,y);ctx.quadraticCurveTo(x,y-2,x+5,y);ctx.stroke()}}}}}
 function drawCart(x,y){ctx.lineWidth=2.2;ctx.strokeStyle=INK;ctx.fillStyle='rgba(0,0,0,0.25)';ell(ctx,x,y+2,42,9);ctx.fill();
  ctx.fillStyle='#8a6038';rr(ctx,x+30,y-24,34,6,2);ctx.fill();ctx.stroke();
@@ -1651,6 +1733,14 @@ function drawCart(x,y){ctx.lineWidth=2.2;ctx.strokeStyle=INK;ctx.fillStyle='rgba
  ctx.strokeStyle=INK;ctx.lineWidth=2.2;ctx.fillStyle='#a77441';rr(ctx,x-36,y-38,72,22,4);ctx.fill();ctx.stroke();
  ctx.strokeStyle='rgba(60,35,15,0.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-33,y-27);ctx.lineTo(x+33,y-27);ctx.stroke();
  for(const wx of[-22,22]){ctx.strokeStyle=INK;ctx.lineWidth=2.2;ctx.fillStyle='#6b4626';circ(ctx,x+wx,y-10,11);ctx.fill();ctx.stroke();ctx.strokeStyle='#c9a77c';ctx.lineWidth=1.6;ctx.beginPath();for(let s=0;s<4;s++){const a=s*Math.PI/4+T*0;ctx.moveTo(x+wx+Math.cos(a)*9,y-10+Math.sin(a)*9);ctx.lineTo(x+wx-Math.cos(a)*9,y-10-Math.sin(a)*9)}ctx.stroke();ctx.fillStyle='#c9a03a';circ(ctx,x+wx,y-10,3);ctx.fill()}}
+function crystalSprite(v){return sprite('crys'+v,76,96,38,80,(g)=>{const cols=[['#6fb8d8','#c8f3ff','#3f7fa8'],['#a88ad8','#e8dcff','#6a4ea8'],['#7fd8c8','#d6fff5','#3f9a8a']];
+ g.fillStyle='rgba(40,30,80,0.3)';ell(g,0,1,25,7);g.fill();
+ const sh=[[0,-2,11,52+(v%3)*6,0],[-14,0,8,30+(v%2)*6,-.3],[13,1,8,34-(v%2)*5,.28]];
+ sh.forEach(([sx,sy,w,h,a],k)=>{const c=cols[(v+k)%3];g.save();g.translate(sx,sy);g.rotate(a);
+  g.beginPath();g.moveTo(-w,0);g.lineTo(-w,-h*.74);g.lineTo(0,-h);g.lineTo(w,-h*.74);g.lineTo(w,0);g.closePath();g.fillStyle=c[0];g.fill();g.lineWidth=2.2;g.strokeStyle='#24183e';g.stroke();
+  g.beginPath();g.moveTo(-w+1.5,-1);g.lineTo(-w+1.5,-h*.73);g.lineTo(0,-h+2);g.lineTo(0,-1);g.closePath();g.fillStyle=c[1];g.globalAlpha=.75;g.fill();g.globalAlpha=1;
+  g.strokeStyle=c[2];g.lineWidth=1.4;g.beginPath();g.moveTo(0,-h+2);g.lineTo(0,-1);g.stroke();g.restore()});
+ g.fillStyle='#ffffff';star(g,-5,-44-(v%3)*5,4,1.4,4);g.fill()})}
 function drawBush(x,y,v){const o=(v%3)-1;ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.fillStyle='rgba(15,28,12,0.3)';ell(ctx,x,y+1,23,6);ctx.fill();
  ctx.fillStyle='#35652b';for(const[dx,dy,r]of[[-12,-11,12],[12,-11,12],[0,-20,14]]){circ(ctx,x+dx+o,y+dy,r);ctx.fill();ctx.stroke()}
  ctx.fillStyle='#4c8436';for(const[dx,dy,r]of[[-12,-13,8],[12,-13,8],[0,-23,9]]){circ(ctx,x+dx+o,y+dy,r);ctx.fill()}
@@ -1658,7 +1748,7 @@ function drawBush(x,y,v){const o=(v%3)-1;ctx.lineWidth=2;ctx.strokeStyle=INK;ctx
 for(const w of WILD){if(!w)continue;
  for(const t of w.tr)addObj(t.x-60,t.y-130,t.x+60,t.y+12,t.y,()=>drawObj({type:'tree',kind:t.kind,v:t.v,x:t.x,y:t.y}));
  for(const k of w.rk)addObj(k.x-40,k.y-50,k.x+40,k.y+20,k.y,()=>drawSprite(rockSprite(k.v,w.rocks.kind),k.x,k.y));
- for(const s of w.stamps)addObj(s.x-45,s.y-80,s.x+45,s.y+14,s.y,w.wallKind==='bush'?()=>drawBush(s.x,s.y,s.v):w.wallKind==='cliff'?()=>drawSprite(cliffSprite(s.v,'cliff'),s.x,s.y):()=>drawSprite(rockSprite(s.v,'snow'),s.x,s.y));
+ for(const s of w.stamps)addObj(s.x-45,s.y-90,s.x+45,s.y+14,s.y,w.wallKind==='bush'?()=>drawBush(s.x,s.y,s.v):w.wallKind==='cliff'||w.wallKind==='basalt'?()=>drawSprite(cliffSprite(s.v,w.wallKind),s.x,s.y):w.wallKind==='crystal'?()=>drawSprite(crystalSprite(s.v),s.x,s.y):()=>drawSprite(rockSprite(s.v,'snow'),s.x,s.y));
  for(const d of w.dep)addObj(d.cx-110,d.cy-150,d.cx+60,d.cy+20,d.cy+6,()=>drawSiloAt(d.cx,d.cy+6,Math.min(1,G.ws[w.L][d.k].n/siloCap()),d.tx));
  for(const b of w.br){const n=Math.round(b.w/44);for(const yy of[b.y+2,b.y+b.h+4]){for(let i=0;i<n;i++){const ax=b.x+b.w*i/n,bx=b.x+b.w*(i+1)/n;addObj(ax-6,yy-34,bx+6,yy+4,yy,()=>fenceSeg(ax,yy,bx,yy))}addObj(b.x+b.w-6,yy-34,b.x+b.w+6,yy+4,yy,()=>fencePost(b.x+b.w,yy))}}}
 
@@ -1779,11 +1869,12 @@ cv.addEventListener('pointerdown',e=>{if(!started)return;if(e.pointerType==='mou
 cv.addEventListener('pointermove',e=>{if(!joy.on||e.pointerId!==joy.id)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){joy.on=false;return}joy.x=e.clientX;joy.y=e.clientY});
 const endJoy=e=>{if(e.pointerId===joy.id)joy.on=false};
 for(const ev of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(ev,endJoy);
+$('musicBtn').onclick=()=>{MUS.on=!MUS.on;$('musicBtn').textContent=MUS.on?'Music on':'Music off';try{localStorage.setItem('mowstead-music',MUS.on?'1':'0')}catch(e){}if(MUS.on&&AC){try{AC.resume()}catch(e){}musicStart()}};
 $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'Sound off':'Sound on';try{localStorage.setItem('mowstead-mute',muted?'1':'0')}catch(e){}};
 $('resetBtn').onclick=()=>{$('confirm').hidden=false};
 $('noBtn').onclick=()=>{$('confirm').hidden=true};
 $('yesBtn').onclick=()=>{G=fresh();try{localStorage.removeItem(SKEY);localStorage.removeItem('mowstead-v1')}catch(e){}fillGrass();ever.fill(0);recountLp();FH.job=null;for(const k in FH.carry)FH.carry[k]=0;snapCam=true;AN.forEach(a=>a.length=0);P.x=G.px;P.y=G.py;P.a=0;P.vx=P.vy=0;P.mode='drive';Object.keys(cache).forEach(k=>delete cache[k]);$('confirm').hidden=true;toast('A fresh new farm!');save()};
-$('playBtn').onclick=()=>{initAudio();try{AC&&AC.resume()}catch(e){}started=true;snapCam=true;$('start').hidden=true;P.x=G.px;P.y=G.py;P.a=G.pa||0;P.vx=P.vy=0;P.mode=P.x<EDGE?'walk':'drive';parts.length=0;
+$('playBtn').onclick=()=>{initAudio();try{AC&&AC.resume()}catch(e){}musicStart();started=true;snapCam=true;$('start').hidden=true;P.x=G.px;P.y=G.py;P.a=G.pa||0;P.vx=P.vy=0;P.mode=P.x<EDGE?'walk':'drive';parts.length=0;
  if(G.S.mowed===0)toast('Drive into the tall grass to harvest it!')};
 
 /* ---------- save ---------- */
@@ -1795,6 +1886,8 @@ function save(){try{localStorage.setItem(SKEY,JSON.stringify(serial()))}catch(e)
 function load(d){const f=fresh();if(!d||typeof d.level!=='number')return f;
  const g={...f,...d,U:{...f.U,...d.U},bag:{...f.bag},carry:{...f.carry,...d.carry},S:{...f.S,...d.S,items:{...f.S.items,...(d.S&&d.S.items)},fed:(d.S&&d.S.fed)||f.S.fed},pens:f.pens.map((p,k)=>({...p,...(d.pens&&d.pens[k])})),levels:f.levels.map((l,k)=>({...l,...(d.levels&&d.levels[k])})),hand:{...f.hand,...d.hand}};
  for(const k in f.bag)g.bag[k]=(d.bag&&d.bag[k])||0;
+ const pad=(a,b)=>{const o=Array.isArray(a)?a.slice():[];for(let i=o.length;i<b.length;i++)o[i]=b[i];return o};
+ g.wopen=pad(d.wopen,f.wopen);g.ws=pad(d.ws,f.ws);g.wtv=pad(d.wtv,f.wtv);g.S.by=pad(d.S&&d.S.by,f.S.by);
  if(g.px<EDGE+20&&!d.carry){g.px=f.px;g.py=f.py}
  return g}
 setInterval(save,4000);
@@ -1809,7 +1902,7 @@ function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!goalOpen
 function start(data){let d=data&&typeof data.level==='number'?data:null;
  if(!d){try{d=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){d=null}}
  if(!d){try{const old=JSON.parse(localStorage.getItem('mowstead-v1')||'null');if(old&&old.level){d={...old,px:705,py:420,bag:{}}}}catch(e){}}
- G=load(d);if(d&&d.gw===GW){if(d.cut)unpackCut(d.cut);if(d.ever)unpackEver(d.ever)}recountLp();if(G.trainVal>0){earn(G.trainVal);G.trainVal=0}for(let L=1;L<G.wtv.length;L++)if(G.wtv[L]>0){earn(G.wtv[L]);G.wtv[L]=0}try{muted=localStorage.getItem('mowstead-mute')==='1';$('muteBtn').textContent=muted?'Sound off':'Sound on'}catch(e){}
+ G=load(d);if(d&&d.gw===GW){if(d.cut)unpackCut(d.cut);if(d.ever)unpackEver(d.ever)}recountLp();if(G.trainVal>0){earn(G.trainVal);G.trainVal=0}for(let L=1;L<G.wtv.length;L++)if(G.wtv[L]>0){earn(G.wtv[L]);G.wtv[L]=0}try{muted=localStorage.getItem('mowstead-mute')==='1';$('muteBtn').textContent=muted?'Sound off':'Sound on';MUS.on=localStorage.getItem('mowstead-music')!=='0';$('musicBtn').textContent=MUS.on?'Music on':'Music off'}catch(e){}
  if(d&&d.level)$('playBtn').textContent=`Keep farming (Level ${(G.area||0)+1}, Rank ${G.level})`;
  resize();camX=P.x-vw/Z/2;camY=P.y-vh/Z/2;requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

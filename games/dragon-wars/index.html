@@ -556,6 +556,7 @@ const SAY={
   bedwin:['got their bed!','bed down!','yes!','one bed down','got it!'],
   died:['almost had you','how??','next time!','oops','so close'],
   final:['gg','nice fight','gg wp'],
+  stable:['dragon is safe now','back to the stable!','my dragons are tucked in','come on dragon','stable run'],
 };
 function botSay(e,kind,chance){
   if(!e||e.human!=null||e.remote||(NET&&!NET.host)||Math.random()>chance||state!=='play') return;
@@ -1611,6 +1612,28 @@ function botThink(e){
   if(ai.state==='fight') ai.state=ai.raided?'raid':'gather';
   if(ai.state==='fort'&&(!base.bedAlive||bedBusy(base)||!coverMissing(base,coverLayers()).length||blocks0(e)===0||gameTime>ai.fortEnd)){ if(gameTime>ai.fortEnd) ai.fortCool=gameTime+(HC()?4:15); ai.state='gather'; }
   const blocks=e.items.wool+e.items.wood+e.items.end;
+  // --- dragon stable trips: park dragons to keep them safe, and take them out when the team needs them ---
+  if(ai.state!=='stable') ai.stableJob=null;
+  const homeD=Math.hypot(e.x-base.spawn[0],e.z-base.spawn[2]);
+  if(ai.state!=='stable'&&ai.state!=='fight'&&gameTime>(ai.takeCool||0)&&homeD<50&&stableHas(e.team).length){ // urgent: without a bed we can't come back, so fetch a dragon even in the middle of a raid
+    const lastTeam=teamsInGame.filter(t=>teamMembers(t).some(o=>!o.elim)).length===1;
+    if((!teamHasBed(e.team)||lastTeam)&&blocks>=6&&!teamMembers(e.team).some(o=>o!==e&&o.ai&&o.ai.stableJob==='take')){ ai.state='stable'; ai.stableJob='take'; }
+  }
+  if((ai.state==='gather'||ai.state==='home')&&gameTime>(ai.stableCool||0)){
+    const held=bedsHeldBy(e);
+    if(false){}
+    else if(held.length&&base.bedAlive&&!(ai.defender&&held.length===1)&&blocks>=20&&Math.random()<.6){ ai.state='stable'; ai.stableJob='park'; } // our own bed still keeps us safe, so tuck the dragons away
+    if(ai.state!=='stable') ai.stableCool=gameTime+3;
+  }
+  if(ai.state==='stable'){
+    const a=STABLE.a0+1.5, sp=[base.cx+.5+base.ax*a, base.cz+.5+base.az*a]; ai.goal=sp;
+    if(Math.hypot(e.x-sp[0],e.z-sp[1])<1.8){
+      if(ai.stableJob==='take'){ for(const u of stableHas(e.team)) unstallDragon(e,u); }
+      else { const held=bedsHeldBy(e), keep=held.length>=2?1:0; held.slice(keep).forEach(u=>stallDragon(e,u)); }
+      botSay(e,'stable',.5); ai.stableCool=gameTime+25; ai.stableJob=null; ai.state='home';
+    } else if(blocks===0&&!inStable(base,e.x,e.z)) { ai.stableCool=gameTime+20; ai.takeCool=gameTime+8; ai.state='home'; } // ran out of blocks on the way
+    return;
+  }
   if(ai.state==='gather'&&base.bedAlive&&!bedBusy(base)&&blocks>=3&&gameTime>(ai.fortCool||0)&&Math.hypot(e.x-base.spawn[0],e.z-base.spawn[2])<20&&coverMissing(base,coverLayers()).length){ ai.state='fort'; ai.fortEnd=gameTime+15; }
   if(ai.state==='fort'){ const miss=coverMissing(base,coverLayers()); const m=miss[0];
     if(m){ const mid=[(base.bed[0][0]+base.bed[1][0])/2+.5,(base.bed[0][1]+base.bed[1][1])/2+.5], px=-base.az, pz=base.ax;
@@ -2054,21 +2077,25 @@ function resume(){ state='play'; $('menu').hidden=true; relockMouse(); }
 let lockFails=0;
 /* Free look: some pages (like the Claude app) don't let a game lock the mouse. Then the game hides the arrow itself,
    turns with plain mouse movement, and keeps turning while the mouse sits near the left or right edge. */
-let freeLook=false, freeTold=false, mouseIn=false, mouseX=0, mouseY=0;
+let inFrame=false; try{ inFrame=window.self!==window.top; }catch(err){ inFrame=true; }
+let freeLook=inFrame, freeTold=false, mouseIn=false, mouseX=0, mouseY=0;
 function relockMouse(fromClick){
   if(TOUCH||state!=='play'||document.pointerLockElement) return; const e=humans[0]; if(!e||e.pane.shopOpen) return;
   if(freeLook&&!fromClick) return; // in free look, only a click tries the real lock again
-  try{ const r=canvas.requestPointerLock(); if(r&&r.catch) r.catch(lockFailed); }catch(err){ lockFailed(); } }
+  try{ const r=canvas.requestPointerLock(); if(r&&r.catch) r.catch(lockFailed); }catch(err){ lockFailed(); }
+  setTimeout(()=>{ if(!document.pointerLockElement&&state==='play') lockFailed(); },700); } // some pages ignore the request without saying so
 let lastFail=-1e9;
 function lockFailed(){ const now=performance.now(); if(now-lastFail<300) return; lastFail=now; lockFails++;
-  if(lockFails>=1&&!freeLook){ freeLook=true; const e=humans[0]; if(e&&state==='play'&&!freeTold){ freeTold=true; toast(e,'Mouse look is on: move the mouse to look around. Push it to the left or right edge to keep turning.'); } } }
+  if(lockFails>=1&&!freeLook) freeLook=true; }
 document.addEventListener('pointerlockchange',()=>{ if(document.pointerLockElement){ lockFails=0; freeLook=false; } });
 // hide the arrow over the game while free looking, and turn when the mouse rests near an edge
 function freeLookTick(dt){
   const e=humans[0], on=freeLook&&!TOUCH&&state==='play'&&e&&!e.pane.shopOpen&&!document.pointerLockElement;
   document.body.classList.toggle('freelook',!!on);
-  if(!on||!mouseIn||!e.alive) return;
-  const w=humans.length===2?innerWidth/2:innerWidth, zone=w*.09, vz=innerHeight*.07;
+  if(on&&!freeTold&&waitLeft<=0){ freeTold=true; toast(e,'Mouse look: move the mouse to look around. Rest it near the left or right edge to keep turning.'); }
+  const slipped=!mouseIn&&performance.now()-leftAt<2000; // pushed past the edge: keep turning for a moment
+  if(!on||!(mouseIn||slipped)||!e.alive) return;
+  const w=humans.length===2?innerWidth/2:innerWidth, zone=w*.12, vz=innerHeight*.08;
   if(mouseX<zone) e.yaw+=dt*2.6*(1-mouseX/zone); else if(mouseX>w-zone) e.yaw-=dt*2.6*(1-(w-mouseX)/zone);
   if(mouseY<vz) e.pitch=Math.min(1.55,e.pitch+dt*1.6*(1-mouseY/vz)); else if(mouseY>innerHeight-vz) e.pitch=Math.max(-1.55,e.pitch-dt*1.6*(1-(innerHeight-mouseY)/vz));
 }
@@ -2173,7 +2200,7 @@ canvas.addEventListener('mousedown',ev=>{
 });
 addEventListener('mouseup',ev=>{ if(ev.button===0) mouseL=false; if(ev.button===2&&humans[0]) placeUp(humans[0]); });
 let dragging=false, lastMX=0, lastMY=0;
-document.addEventListener('mouseleave',()=>{ mouseIn=false; }); addEventListener('blur',()=>{ mouseIn=false; });
+let leftAt=-1e9; document.addEventListener('mouseleave',()=>{ mouseIn=false; leftAt=performance.now(); }); addEventListener('blur',()=>{ mouseIn=false; leftAt=-1e9; });
 canvas.addEventListener('pointerdown',ev=>{ dragging=true; lastMX=ev.clientX; lastMY=ev.clientY; });
 addEventListener('pointerup',()=>dragging=false);
 addEventListener('mousemove',ev=>{
