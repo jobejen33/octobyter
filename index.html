@@ -49,6 +49,7 @@ main{padding:22px 0 40px}
 .shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
 .card:hover .shot img{transform:scale(1.04)}
 .badge{position:absolute;left:10px;top:10px;font-weight:900;font-size:12px;letter-spacing:.04em;text-transform:uppercase;background:var(--gold);color:#2a1d00;border-radius:999px;padding:3px 9px}
+.badge.up{background:var(--violet);color:#160c33}
 .body{display:flex;flex-direction:column;gap:8px;padding:14px 14px 16px;flex:1}
 .card h2{font-family:var(--display);font-weight:400;font-size:21px;line-height:1.1;margin:0}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
@@ -121,6 +122,7 @@ footer p{margin:0 0 6px}
   <p class="thanks">🎮 A big thank-you to <b>Henry</b>, who made <b>Space</b> and <b>Quest of Veyra</b> and shared them with our arcade.</p>
   <p>© <span id="year"></span> Octobyter Studios. Made with love, lots of playtesting, and help from Claude.</p>
   <p>Games save on your own device, so your progress stays in the browser you play in.</p>
+  <p>🔒 Online games are private. To join, a friend needs the host’s game code and password, the host lets each player in, and the host can remove anyone.</p>
 </footer>
 
 <script>
@@ -131,8 +133,9 @@ footer p{margin:0 0 6px}
    3. Put a picture of the game (640×400 works best) in the "img" folder, like img/my-new-game.jpg
    4. Copy one of the lines below, change the words, and save. That's it!
    genre: adventure, action, strategy, platformer, building or arcade
-   coop: true if two or more people can play together on one computer
+   coop: true if two or more people can play together, on one computer or online
    new: true puts a "New" badge on the card
+   updated: true puts an "Updated" badge on the card (take it off after a week or two)
    status: 'polished' (finished and fun), 'working' (playable, still being built) or 'paused' (on a break until we work on it again)
    by: the name of a friend who made the game, shown as "Made by ___" on its card */
 const GAMES = [
@@ -142,8 +145,8 @@ const GAMES = [
    blurb:'Drive a harvester through the fields, sell your hay, and feed your chickens, pigs and cows. Upgrade your blades to reach Golden Stream, Frost Hollow and Stone Canyon.'},
   {slug:'space', status:'polished', name:'Space', by:'Henry', genre:'action', coop:false, players:'1 player · keyboard or gamepad', new:true,
    blurb:'Fly, fight and survive. Swap between your gun and sword, charge up big shots, time your shield, and take down the boss.'},
-  {slug:'dragon-wars', status:'polished', name:'Dragon Wars', genre:'action', coop:true, players:'1–2 players + bots', new:true,
-   blurb:'Grow horns and wings, guard your bed, and bridge across the night sky. Break an enemy bed and it wakes up as a dragon that fights for you. Collect every bed to win!'},
+  {slug:'dragon-wars', status:'polished', name:'Dragon Wars', genre:'action', coop:true, players:'1–2 players + bots · online up to 7', updated:true,
+   blurb:'Grow horns and wings, guard your bed, and bridge across the night sky. Break an enemy bed and it wakes up as a dragon that fights for you. Collect every bed to win! Online games are private: friends need your code and password.'},
   {slug:'trail-io', status:'working', name:'Trail.io', genre:'arcade', coop:false, players:'1 player + bots',
    blurb:'Loop out and back to claim land for your team. Cross a rival’s trail to knock them out, and take every last bit of the map.'},
   {slug:'banners-of-the-vale', status:'polished', name:'Banners of the Vale', genre:'platformer', coop:false, players:'1 player',
@@ -162,8 +165,8 @@ const GAMES = [
    blurb:'A classic top-down quest. Explore the overworld, solve dungeons, find new items, and beat the bosses.'},
   {slug:'bildablock', status:'polished', name:'Bildablock', genre:'building', coop:false, players:'1 player',
    blurb:'Dig, build and explore a world of blocks. Play Survival, Hardcore or Creative, with save slots for everyone.'},
-  {slug:'echoes-of-halcyon', status:'polished', name:'Echoes of Halcyon', genre:'adventure', coop:false, players:'1 player',
-   blurb:'Escape the prison, then rebuild an abandoned city with echoes from the past. Eight brothers and sisters and Grandpa are counting on you.'},
+  {slug:'echoes-of-halcyon', status:'polished', name:'Echoes of Halcyon', genre:'adventure', coop:true, players:'1 player · online up to 4', updated:true,
+   blurb:'Escape the prison, then rebuild an abandoned city with echoes from the past. Eight brothers and sisters and Grandpa are counting on you. Now up to three friends can join you online.'},
   {slug:'the-goblin-game', status:'polished', name:'The Goblin Game', genre:'adventure', coop:false, players:'1 player · keyboard and mouse',
    blurb:'A sword-and-sorcery adventure from an idea by Collin. Explore, fight, and keep your progress in three save slots.'},
   {slug:'lindisfarne-793', status:'paused', name:'Lindisfarne, 793', genre:'strategy', coop:false, players:'1 player',
@@ -206,7 +209,7 @@ function render(){
     <article class="card s-${esc(g.status || 'working')}">
       <a class="shot" href="${link(g)}" aria-label="Play ${esc(g.name)}">
         <img src="img/${esc(g.slug)}.jpg" alt="${esc(g.name)} title screen" loading="lazy" width="640" height="400">
-        ${g.new ? '<span class="badge">New</span>' : ''}<span class="status">${esc((STATUS[g.status] || STATUS.working).label)}</span>
+        ${g.new ? '<span class="badge">New</span>' : g.updated ? '<span class="badge up">Updated</span>' : ''}<span class="status">${esc((STATUS[g.status] || STATUS.working).label)}</span>
       </a>
       <div class="body">
         <h2>${esc(g.name)}</h2>
