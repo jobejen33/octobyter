@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Echoes of Halcyon</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -170,6 +171,23 @@ body[data-title] .card{background:rgba(14,19,32,.86);-webkit-backdrop-filter:blu
 .card .netcode{display:block;width:100%;box-sizing:border-box;margin:6px 0 2px;padding:10px 12px;font:800 1.6rem/1 var(--font-display);letter-spacing:.3em;text-align:center;color:var(--gold);background:rgba(5,7,12,.6);border:1px solid var(--line);border-radius:10px}
 .card .netcode:focus{outline:2px solid var(--gold);outline-offset:2px}
 .card p.neterr{color:var(--danger)}
+.card .netin{display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;padding:9px 12px;font:600 1.05rem/1.2 var(--font-body);color:var(--ink);background:rgba(5,7,12,.6);border:1px solid var(--line);border-radius:10px}
+.card .netin:focus{outline:2px solid var(--gold);outline-offset:2px}
+.card label.netlab{display:block;font-family:var(--font-display);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-top:6px}
+#gate{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;width:min(320px,calc(100vw - 24px));pointer-events:none;font-family:var(--font-body)}
+#gate>*{pointer-events:auto}
+#gate-toggle{font:700 .9rem/1 var(--font-display);letter-spacing:.04em;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+#gate-toggle.ask{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+#gate-body{box-sizing:border-box;width:100%;background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#gate-body h3{margin:2px 0 0;font:700 .75rem/1.2 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+#gate-body p{margin:0;font-size:.9rem;color:var(--muted);line-height:1.35}
+.grow{display:flex;align-items:center;gap:6px;font-size:.95rem;background:rgba(255,255,255,.04);border-radius:8px;padding:5px 6px 5px 10px}
+.grow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow button{font:700 .8rem/1 var(--font-display);border-radius:999px;padding:6px 10px;cursor:pointer;color:var(--ink);background:var(--panel-2);border:1px solid var(--line)}
+.grow button.yes{background:#2f7a4a;border-color:#4fb06f}
+.grow button.no{background:#7a2f3a;border-color:var(--danger)}
+.grow button:disabled{opacity:.4;cursor:default}
+@media (pointer:coarse){#gate{bottom:auto;top:max(64px,calc(env(safe-area-inset-top,0px) + 64px));flex-direction:column}}
 .card .legend{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px;font-size:.9rem;line-height:1.4}
 .card .legend b{font-weight:700}
 .card .legend .b{color:var(--blue)}
@@ -225,6 +243,7 @@ body[data-title] .card{background:rgba(14,19,32,.86);-webkit-backdrop-filter:blu
   </div>
 </div>
 
+<div id="gate" hidden><button id="gate-toggle" type="button"></button><div id="gate-body" hidden></div></div>
 <div class="modal" id="modal" hidden>
   <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <p class="eyebrow" id="mEyebrow"></p>
@@ -1604,7 +1623,7 @@ function showIntro(){
   }
   G.introStart = buttons[0].onClick;
   if (!NET.role) buttons.push({label:'Play with a friend', onClick:netMenu});
-  const netHtml = NET.role==='host' ? `<div class="netbox"><b>Your game code: <span class="big">${NET.code}</span></b><span id="netStat">${netStatusText()}</span></div>` : '';
+  const netHtml = NET.role==='host' ? `<div class="netbox"><b>Your game code: <span class="big">${fmtCode(NET.code)}</span></b><b>Password: ${escH(NET.pw)}</b><span>Tell your friends the code and password yourself. You let each person in from the Players box in the corner.</span><span id="netStat">${netStatusText()}</span></div>` : '';
   showModal({
     eyebrow:'Escape the prison · then bring your family home', title:'Echoes of Halcyon',
     html: netHtml + `<p>You wake in Cell 9 of Halcyon Prison, deep under an empty city. The Wardens took your memories. But this old prison remembers everything that ever happened in it.</p>
@@ -3233,6 +3252,7 @@ function netLeave(){
   NET.role = null; NET.rm = null; NET.partner = null; NET.hostP = null; NET.pl = [null, null, null, null];
   NET.g = {sc:'', zkey:'', lastSnap:null, mq:-1, sq:-1, seenTx:new Set(), seenFx:new Set(), hostHero:null, lostT:0, ready:false};
   if (rm) try { rm.leave().catch(()=>{}); } catch(_){}
+  NET.key = ''; NET.ok = new Set(); NET.ban = {}; NET.pend = new Map(); renderGate();
 }
 function goMainScreen(){
   if (G.title) return;
@@ -6214,8 +6234,8 @@ function localRoom(name){
 }
 /* Try a private named room first; if this viewer can't use named rooms, fall back to the
    shared lobby and tell games apart by the code each player puts in their presence. */
-async function netConnect(code){
-  const name = 'halcyon-' + code;
+async function netConnect(key){
+  const name = 'halcyon-' + key;
   NET.why = '';
   if (window.__netLocal && typeof BroadcastChannel!=='undefined') return localRoom(name);
   const c = window.claude;
@@ -6240,7 +6260,7 @@ function netFail(){
 function netSend(obj){
   const rm = NET.rm; if (!rm) return;
   let clean;
-  try { clean = JSON.parse(JSON.stringify(Object.assign({code:NET.code}, obj))); } catch(_){ return; }
+  try { clean = JSON.parse(JSON.stringify(Object.assign({code:NET.key}, obj))); } catch(_){ return; }
   try {
     const pr = rm.presence(clean);
     if (pr && pr.then) pr.then(()=>{ NET.sendErr = ''; }, e=>{ NET.sendErr = (e && (e.code || e.message)) || String(e); });
@@ -6251,43 +6271,120 @@ function netStatusText(){
   const rm = NET.rm; let on = true; try { on = !rm || typeof rm.connected!=='function' || rm.connected(); } catch(_){}
   if (NET.sendErr) return `Having trouble going online (${NET.sendErr}). Try closing and reopening the game.`;
   if (!on) return 'Connecting to Claude…';
-  return 'Online and waiting. On the other computer, pick “Play with a friend”, then “Join a game”, and type this code.';
+  return 'Online and waiting. On the other computer, pick “Play with a friend”, then “Join a game”, and type this code and password.';
 }
+
+/* ---------- Keeping online games private ----------
+   1. Codes are 8 letters/numbers (about 850 billion possibilities).
+   2. A password: the room everyone meets in is named from a fingerprint of code + password, so a wrong password
+      lands you in an empty room and nobody sees anybody.
+   3. The host lets each person in (or says no), and can remove anyone at any time. Nobody gets a player slot,
+      and nobody's screen draws the game, until the host lets them in. */
+const CODE_ABC = 'abcdefghjkmnpqrstuvwxyz23456789', CODE_RE = /^[abcdefghjkmnpqrstuvwxyz23456789]{8}$/;
+const cleanCode = v => String(v||'').toLowerCase().replace(/[^a-z0-9]/g, '');
+const fmtCode = c => String(c).toUpperCase().replace(/^(.{4})(.{4})$/, '$1-$2');
+const cleanPw = v => String(v||'').trim().toLowerCase().replace(/[^a-z0-9 _-]/g, '').slice(0, 32); // capitals don't matter
+const cleanNm = v => String(v||'').replace(/[^A-Za-z0-9 _-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+const escH = v => String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function roomKey(code, pw){
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('echoes-of-halcyon|' + code + '|' + pw));
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+function netFormKeys(first){
+  setTimeout(()=>{ const box = $('#mBody'); if (!box) return;
+    box.querySelectorAll('input').forEach(el=>el.addEventListener('keydown', e=>{ e.stopPropagation(); if (e.key==='Enter'){ e.preventDefault(); const b = document.querySelector('#mActions .mbtn.primary'); if (b) b.click(); } }));
+    const f = $(first); if (f) f.focus(); }, 60);
+}
+function netKickedOut(msg){
+  netLeave(); G.J = null; B = null; guestLoad(()=>loadRoom(0)); G.title = true; document.body.dataset.title = '1';
+  subs.classList.remove('show'); subsTimer = 0;
+  showModal({eyebrow:'Up to 4 players', title:'You’re back on your own', body:[msg], buttons:[{label:'OK', primary:true, onClick:showIntro}]});
+}
+function netDropSlot(i){
+  const E = NET.pl[i]; if (!E) return;
+  NET.pl[i] = null;
+  if (G.R && G.R.others) G.R.others = G.R.others.filter(q=>q.slot!==i);
+  if (B && B.others) B.others = B.others.filter(H=>H.slot!==i);
+  say('', `${E.nm || ('Player ' + (i+1))} was removed from the game.`, 'sys', 4);
+  if (G.joinedOpen) showJoined();
+}
+let gateSig = '';
+function renderGate(){
+  const el = document.getElementById('gate'); if (!el) return;
+  if (NET.role!=='host'){ el.hidden = true; gateSig = ''; return; }
+  const pend = [...(NET.pend||new Map()).entries()], inn = [];
+  for (let i=1;i<MAX_PLAYERS;i++) if (NET.pl[i]) inn.push([i, NET.pl[i]]);
+  const sig = JSON.stringify([NET.gateOpen, pend.map(([id,q])=>[id,q.nm]), inn.map(([i,E])=>[i,E.id,E.nm])]);
+  el.hidden = false; if (sig===gateSig) return; gateSig = sig;
+  const tg = document.getElementById('gate-toggle'), body = document.getElementById('gate-body');
+  tg.textContent = pend.length ? `${pend.length} want${pend.length>1?'':'s'} to join` : `Players (${inn.length+1})`; tg.classList.toggle('ask', pend.length>0);
+  body.hidden = !NET.gateOpen; body.textContent = '';
+  const h = t=>{ const e = document.createElement('h3'); e.textContent = t; body.appendChild(e); };
+  const row = (name, btns)=>{ const d = document.createElement('div'); d.className = 'grow'; const sp = document.createElement('span'); sp.textContent = name; d.appendChild(sp);
+    for (const [label, cls, fn, dis] of btns){ const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.disabled = !!dis; b.addEventListener('click', fn); d.appendChild(b); } body.appendChild(d); };
+  const redo = ()=>{ NET.sendT = 0; gateSig = ''; renderGate(); };
+  const full = inn.length + 1 >= MAX_PLAYERS;
+  if (pend.length){ h('Wants to join'); for (const [id, q] of pend) row(`${q.nm} (${q.h})`, [['Let in', 'yes', ()=>{ if (full) return; NET.ok.add(id); NET.pend.delete(id); redo(); }, full], ['No', 'no', ()=>{ NET.ban[id] = 'n'; NET.pend.delete(id); redo(); }]]); }
+  h('In this game');
+  const me = document.createElement('p'); me.textContent = 'You (the host, Player 1)'; body.appendChild(me);
+  for (const [i, E] of inn) row(`${E.nm || 'Player ' + (i+1)} (Player ${i+1})`, [['Remove', 'no', ()=>{ NET.ok.delete(E.id); NET.ban[E.id] = 'k'; netDropSlot(i); redo(); }]]);
+  if (!pend.length && !inn.length){ const e = document.createElement('p'); e.textContent = 'Nobody else is here yet. When a friend joins with your code and password, they show up here and wait for you to let them in.'; body.appendChild(e); }
+}
+document.getElementById('gate-toggle').addEventListener('click', ()=>{ if (NET.role!=='host') return; NET.gateOpen = !NET.gateOpen; gateSig = ''; renderGate(); });
+['pointerdown','mousedown','mouseup','click','touchstart','keydown'].forEach(t=>document.getElementById('gate').addEventListener(t, ev=>ev.stopPropagation()));
 
 /* ---------- lobby ---------- */
 function netMenu(){
   showModal({eyebrow:'Up to 4 players', title:'Play with a friend',
-    html:`<p>Play together on up to 4 computers over the internet. One person hosts and gets a 4-digit code. Everyone else joins with that code.</p>
+    html:`<p>Play together on up to 4 computers over the internet. The host picks a password and gets an 8-letter code. Give your friends both yourself, in person or by phone or text, never anywhere public. Nobody gets in until the host lets them in, and the host can remove anyone.</p>
       <p>The host’s computer runs the game. Everyone explores, pushes crates, pulls levers, and fights side by side. More players means bigger, tougher Warden packs.</p>
       <p class="muted">Every computer needs this game open in Claude. Either sign in to the same Claude account on each one, or share the game with your friends from the Share menu so they can use it too.</p>`,
-    buttons:[{label:'Host a game', primary:true, onClick:netHost}, {label:'Join a game', primary:true, onClick:netJoinMenu}, {label:'Back', onClick:showIntro}]});
+    buttons:[{label:'Host a game', primary:true, onClick:()=>netHostMenu()}, {label:'Join a game', primary:true, onClick:()=>netJoinMenu()}, {label:'Back', onClick:showIntro}]});
 }
-async function netHost(){
-  const code = String(1000 + Math.floor(Math.random()*9000));
+function netHostMenu(err){
+  showModal({eyebrow:'Up to 4 players', title:'Host a game',
+    html:`<p>Pick a password. Your friends type it along with the code. Capital letters don’t matter.</p>${err ? `<p class="neterr">${escH(err)}</p>` : ''}
+      <label class="netlab" for="netPw">Password</label><input id="netPw" class="netin" type="text" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escH(NET.lastPw||'')}">`,
+    buttons:[{label:'Host', primary:true, onClick:()=>{ const pw = cleanPw(($('#netPw')||{}).value); if (pw.length < 4) netHostMenu('Use at least 4 letters or numbers.'); else netHost(pw); }}, {label:'Back', onClick:netMenu}]});
+  netFormKeys('#netPw');
+}
+async function netHost(pw){
+  const r = new Uint32Array(8); crypto.getRandomValues(r); let code = ''; for (let i=0;i<8;i++) code += CODE_ABC[r[i] % CODE_ABC.length];
   showModal({eyebrow:'Up to 4 players', title:'Connecting…', body:['Setting up your game.'], buttons:[]});
-  const rm = await netConnect(code);
+  let key; try { key = await roomKey(code, pw); } catch(_){ netHostMenu('This browser can’t lock the game with a password. Try Chrome, Edge or Firefox.'); return; }
+  const rm = await netConnect(key);
   if (!rm){ netFail(); return; }
-  NET.role = 'host'; NET.code = code; NET.rm = rm; NET.joinedSaid = false;
-  netSend({role:'host', h:G.hero});
+  NET.role = 'host'; NET.code = code; NET.pw = pw; NET.lastPw = pw; NET.key = key; NET.rm = rm; NET.joinedSaid = false;
+  NET.ok = new Set(); NET.ban = {}; NET.pend = new Map(); NET.asked = new Set(); NET.gateOpen = false; gateSig = '';
+  netSend({role:'host', h:G.hero, bn:[]});
   hideModal(); showIntro();
 }
-function netJoinMenu(err){
+function netJoinMenu(err, keep){
+  const k = keep || {};
   showModal({eyebrow:'Up to 4 players', title:'Join a game',
-    html:`<p>Type the 4-digit code from your friend’s screen.</p>${err ? `<p class="neterr">${err}</p>` : ''}
-      <input id="netCode" class="netcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" autocomplete="off" aria-label="Game code">`,
-    buttons:[{label:'Join', primary:true, onClick:()=>{ const v = ($('#netCode') ? $('#netCode').value : '').trim(); if (!/^\d{4}$/.test(v)) netJoinMenu('The code is 4 numbers, like 4821.'); else netJoin(v); }}, {label:'Back', onClick:netMenu}]});
-  setTimeout(()=>{ const el = $('#netCode'); if (el){ el.focus(); el.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); const b = document.querySelector('#mActions .mbtn.primary'); if (b) b.click(); } }); } }, 60);
+    html:`<p>Type your name, then the code and password from your friend.</p>${err ? `<p class="neterr">${escH(err)}</p>` : ''}
+      <label class="netlab" for="netName">Your name</label><input id="netName" class="netin" type="text" maxlength="12" autocomplete="off" value="${escH(k.nm!=null ? k.nm : (NET.lastName||''))}">
+      <label class="netlab" for="netCode">Game code</label><input id="netCode" class="netcode" maxlength="9" placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code" value="${escH(k.code||'')}">
+      <label class="netlab" for="netPw">Password</label><input id="netPw" class="netin" type="text" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escH(k.pw||'')}">`,
+    buttons:[{label:'Join', primary:true, onClick:()=>{
+      const nm = cleanNm(($('#netName')||{}).value), code = cleanCode(($('#netCode')||{}).value), pw = cleanPw(($('#netPw')||{}).value), keep = {nm, code:fmtCode(code), pw};
+      if (!nm) netJoinMenu('Type your name so the host knows who you are.', keep);
+      else if (!CODE_RE.test(code)) netJoinMenu('The code is 8 letters or numbers, like ABCD-2345.', keep);
+      else if (pw.length < 4) netJoinMenu('Type the password the host gave you.', keep);
+      else { NET.lastName = nm; netJoin(code, pw, nm); } }}, {label:'Back', onClick:netMenu}]});
+  netFormKeys(k.nm ? '#netCode' : '#netName');
 }
-async function netJoin(code){
-  showModal({eyebrow:'Up to 4 players', title:'Connecting…', body:[`Looking for game ${code}.`], buttons:[]});
-  const rm = await netConnect(code);
+async function netJoin(code, pw, nm){
+  showModal({eyebrow:'Up to 4 players', title:'Connecting…', body:[`Looking for game ${fmtCode(code)}.`], buttons:[]});
+  let key; try { key = await roomKey(code, pw); } catch(_){ netJoinMenu('This browser can’t use passwords for games. Try Chrome, Edge or Firefox.'); return; }
+  const rm = await netConnect(key);
   if (!rm){ netFail(); return; }
-  NET.role = 'guest'; NET.code = code; NET.rm = rm; NET.g.ready = false; NET.g.joinT = 0; NET.g.warned = false; NET.g.full = false;
+  NET.role = 'guest'; NET.code = code; NET.key = key; NET.nm = nm; NET.rm = rm; NET.g.ready = false; NET.g.joinT = 0; NET.g.warned = false; NET.g.full = false; NET.g.in = false;
   NET.myId = Math.random().toString(36).slice(2, 10); NET.mySlot = 1;
   hideModal();
   chooseHero(()=>{
     NET.g.hostHero = null; NET.g.ready = true; NET.g.joinAt = performance.now();
-    netSend({role:'guest', id:NET.myId, h:G.hero, in:{}});
+    netSend({role:'guest', id:NET.myId, nm:NET.nm, h:G.hero, in:{}});
     G.J = null; B = null; G.title = true; document.body.dataset.title = '1';
     $('#leaveBtn').hidden = false;
     showWaiting();
@@ -6298,9 +6395,9 @@ function showWaiting(){
   if (NET.role!=='guest') return;
   if (!modal.hidden && !G.waitOpen) return;
   const i = NET.mySlot || 1, girl = G.hero==='girl';
-  showModal({eyebrow:'Up to 4 players', title:`Joined game ${NET.code}!`,
-    html:`<div class="joined" style="border-color:${SLOT_COL[i]}"><img src="${heroPortrait(Object.assign({}, HERO, girl ? GIRL_DELTA : {}, {scarf:SLOT_COL[i]}))}" alt=""><div><b style="color:${SLOT_COL[i]}">You’re Player ${i+1}</b><span>Playing as the ${girl ? 'girl' : 'boy'}, with the ${SLOT_NAME[i]} scarf.</span></div></div>`,
-    body:['Waiting for the host to press Start…'],
+  showModal({eyebrow:'Up to 4 players', title: NET.g.in ? `You’re in game ${fmtCode(NET.code)}!` : NET.partner ? `Found game ${fmtCode(NET.code)}` : `Looking for game ${fmtCode(NET.code)}`,
+    html:`<div class="joined" style="border-color:${SLOT_COL[i]}"><img src="${heroPortrait(Object.assign({}, HERO, girl ? GIRL_DELTA : {}, {scarf:SLOT_COL[i]}))}" alt=""><div>${NET.g.in ? `<b style="color:${SLOT_COL[i]}">You’re Player ${i+1}</b><span>Playing as the ${girl ? 'girl' : 'boy'}, with the ${SLOT_NAME[i]} scarf.</span>` : `<b>Waiting to be let in</b><span>Playing as the ${girl ? 'girl' : 'boy'}. The host gives you a player color once you’re in.</span>`}</div></div>`,
+    body:[NET.g.in ? 'Waiting for the host to press Start…' : NET.partner ? 'Asking the host to let you in…' : 'Looking for the host’s game… If this takes more than a few seconds, check the code and password with the host.'],
     buttons:[{label:'Leave', onClick:leaveGame}]});
   G.waitOpen = true;
 }
@@ -6321,14 +6418,19 @@ function askLeave(){
 function netPoll(){
   if (!NET.rm) return;
   let ps; try { ps = NET.rm.peers(); } catch(_){ return; }
-  const mine = x => !x.sameTab && x.kind!=='agent' && x.presence && String(x.presence.code)===NET.code;
+  const mine = x => !x.sameTab && x.kind!=='agent' && x.presence && NET.key && String(x.presence.code)===NET.key;
   if (NET.role==='host'){ netHostPoll((ps||[]).filter(x=>mine(x) && x.presence.role==='guest' && typeof x.presence.id==='string')); return; }
   const pr = ps && ps.find(x=>mine(x) && x.presence.role==='host');
   if (pr){
+    const had = !!NET.partner;
     NET.partner = pr.presence; NET.partnerSeenAt = performance.now();
+    if (!had && NET.g.ready && G.waitOpen && !NET.g.in) showWaiting();
     {
       const sl = Array.isArray(pr.presence.sl) ? pr.presence.sl : [];
+      const bn = Array.isArray(pr.presence.bn) ? pr.presence.bn : [], gone = bn.find(b=>Array.isArray(b) && b[0]===NET.myId);
       const idx = sl.findIndex(e=>Array.isArray(e) && e[0]===NET.myId);
+      if (gone || (NET.g.in && idx < 0 && Array.isArray(pr.presence.sl))){ netKickedOut(gone && gone[1]==='n' ? 'The host didn’t let you into that game.' : 'The host removed you from that game.'); return; }
+      if ((idx >= 0) !== !!NET.g.in){ NET.g.in = idx >= 0; if (NET.g.ready && G.waitOpen) showWaiting(); }
       NET.g.heroes = [null, ...sl.map(e=>Array.isArray(e) && e[1] ? 'girl' : 'boy')];
       if (idx >= 0){ if (NET.mySlot!==idx+1){ NET.mySlot = idx+1; if (NET.g.ready && G.waitOpen) showWaiting(); } NET.g.full = false; }
       else if (NET.g.ready && sl.length >= MAX_PLAYERS-1 && sl.every(e=>Array.isArray(e))){
@@ -6348,18 +6450,22 @@ function netPoll(){
   if (NET.g.ready && !NET.partner && !NET.g.warned && NET.g.joinAt && performance.now() - NET.g.joinAt > 12000){
     NET.g.warned = true;
     const n = (ps||[]).filter(x=>!x.sameTab).length;
-    say('', `Still can’t find game ${NET.code}. Check that the code matches the host’s screen and that the host still has the game open.` + (NET.sendErr ? ` (${NET.sendErr})` : n ? '' : ' No one else seems to be connected yet.'), 'sys', 600);
+    say('', `Still can’t find game ${fmtCode(NET.code)}. Check the code and the password with the host, and that the host still has the game open.` + (NET.sendErr ? ` (${NET.sendErr})` : n ? '' : ' No one else seems to be connected yet.'), 'sys', 600);
   }
 }
 function netHostPoll(gs){
   const now = performance.now();
+  const pend = new Map();
   for (const pr of gs){
-    const P = pr.presence; let slot = NET.pl.findIndex(e=>e && e.id===P.id), fresh = false;
+    const P = pr.presence;
+    if (NET.ban[P.id]) continue;
+    if (!NET.ok.has(P.id)){ pend.set(P.id, {nm:cleanNm(P.nm)||'Someone', h:P.h==='girl'?'girl':'boy'}); continue; }
+    let slot = NET.pl.findIndex(e=>e && e.id===P.id), fresh = false;
     if (slot < 0){ slot = NET.pl.findIndex((e,i)=>i>0 && i<MAX_PLAYERS && !e); if (slot < 0) continue; NET.pl[slot] = {id:P.id, seen:{a:0,s:0,r:0,u:0,p:0}, hp:0, seenAt:now}; fresh = true; }
     const E = NET.pl[slot];
-    E.seenAt = now; E.hero = P.h==='girl' ? 'girl' : 'boy'; E.remote = (P.in && typeof P.in==='object') ? P.in : null;
+    E.seenAt = now; E.nm = cleanNm(P.nm) || ('Player ' + (slot+1)); E.hero = P.h==='girl' ? 'girl' : 'boy'; E.remote = (P.in && typeof P.in==='object') ? P.in : null;
     const rp = E.remote ? E.remote.p|0 : 0;
-    if (fresh){ netSyncSeen(E); E.seen.p = rp; if (G.title) showJoined(); else say('', `Player ${slot+1} joined the game, with the ${SLOT_NAME[slot]} scarf! More players means tougher fights.`, 'sys', 5); }
+    if (fresh){ netSyncSeen(E); E.seen.p = rp; if (G.title) showJoined(); else say('', `${E.nm} joined the game, with the ${SLOT_NAME[slot]} scarf! More players means tougher fights.`, 'sys', 5); }
     else if (rp > E.seen.p){ E.seen.p = rp; pauseGame(slot); }
     else if (rp < E.seen.p) E.seen.p = rp;
   }
@@ -6369,10 +6475,13 @@ function netHostPoll(gs){
       NET.pl[i] = null;
       if (G.R && G.R.others) G.R.others = G.R.others.filter(q=>q.slot!==i);
       if (B && B.others) B.others = B.others.filter(H=>H.slot!==i);
-      say('', `Player ${i+1} left the game.`, 'sys', 4);
+      say('', `${E.nm || ('Player ' + (i+1))} left the game.`, 'sys', 4);
       if (G.joinedOpen) showJoined();
     }
   }
+  NET.pend = pend;
+  for (const [id, q] of pend) if (!NET.asked.has(id)){ NET.asked.add(id); NET.gateOpen = true; if (!G.title) say('', `${q.nm} wants to join. Use the Players box in the corner to let them in.`, 'sys', 6); }
+  renderGate();
   const st = document.getElementById('netStat'); if (st){ const t = netStatusText(); if (st.textContent!==t) st.textContent = t; }
 }
 function showJoined(){
@@ -6380,10 +6489,10 @@ function showJoined(){
   const slots = netSlots(), n = slots.length + 1;
   if (!slots.length){ if (G.joinedOpen){ G.joinedOpen = false; showIntro(); } return; }
   const cards = slots.map(i=>{ const girl = slotHero(i)==='girl';
-    return `<div class="joined" style="border-color:${SLOT_COL[i]}"><img src="${heroPortrait(Object.assign({}, HERO, girl ? GIRL_DELTA : {}, {scarf:SLOT_COL[i]}))}" alt=""><div><b style="color:${SLOT_COL[i]}">Player ${i+1} is here</b><span>Playing as the ${girl ? 'girl' : 'boy'}, with the ${SLOT_NAME[i]} scarf.</span></div></div>`; }).join('');
+    return `<div class="joined" style="border-color:${SLOT_COL[i]}"><img src="${heroPortrait(Object.assign({}, HERO, girl ? GIRL_DELTA : {}, {scarf:SLOT_COL[i]}))}" alt=""><div><b style="color:${SLOT_COL[i]}">${escH((NET.pl[i] && NET.pl[i].nm) || ('Player ' + (i+1)))} is here (Player ${i+1})</b><span>Playing as the ${girl ? 'girl' : 'boy'}, with the ${SLOT_NAME[i]} scarf.</span></div></div>`; }).join('');
   showModal({eyebrow:`${n} players`, title: slots.length > 1 ? 'Players joined!' : 'Player joined!',
     html: cards,
-    body:[n < MAX_PLAYERS ? `Up to ${MAX_PLAYERS - n} more can still join with code ${NET.code}.` : 'The game is full.', 'More players means bigger, tougher Warden packs. Press Start when everyone’s ready.'],
+    body:[n < MAX_PLAYERS ? `Up to ${MAX_PLAYERS - n} more can still join with code ${fmtCode(NET.code)}.` : 'The game is full.', 'More players means bigger, tougher Warden packs. Press Start when everyone’s ready.'],
     buttons:[{label:'Start', primary:true, onClick:()=>{ G.joinedOpen = false; (G.introStart || showIntro)(); }}, {label:'Back', onClick:()=>{ G.joinedOpen = false; showIntro(); }}]});
   G.joinedOpen = true;
 }
@@ -6471,7 +6580,7 @@ function netHostTick(dt){
   if (NET.role!=='host' || !NET.rm) return;
   NET.sendT -= dt; if (NET.sendT > 0) return;
   NET.sendT = 0.05;
-  const s = netBuildSnap(), size = () => netBytes(JSON.stringify({code:NET.code, role:'host', h:G.hero, sl:netSlotList(), w:s}));
+  const s = netBuildSnap(), bn = Object.entries(NET.ban||{}).slice(-12), size = () => netBytes(JSON.stringify({code:NET.key, role:'host', h:G.hero, sl:netSlotList(), bn, w:s}));
   if (size() > 3600){
     if (s.r){ delete s.r.ef; if (s.r.df) s.r.df = s.r.df.slice(-20); }
     if (s.b){ delete s.b.tx; delete s.b.rg; }
@@ -6480,7 +6589,7 @@ function netHostTick(dt){
     if (size() > 3900){ if (s.r) delete s.r.df; if (s.b){ s.b.bo = s.b.bo.slice(0, 6); s.b.bm = s.b.bm.slice(0, 3); } delete s.sy; if (s.md) s.md[3] = []; }
     if (size() > 4000) return;
   }
-  netSend({role:'host', h:G.hero, sl:netSlotList(), w:s});
+  netSend({role:'host', h:G.hero, sl:netSlotList(), bn, w:s});
 }
 function netMirrorModal(eyebrow, title, body, html){
   if (NET.role!=='host') return;
@@ -6682,12 +6791,12 @@ function netGuestSend(dt){
   const inp = {d: d ? [d[0], d[1]] : 0, v: m ? [r2(m[0]), r2(m[1])] : 0, a:NET.my.a, s:NET.my.s, r:NET.my.r, u:NET.my.u, p:NET.my.p|0, am, f:NET.my.f};
   const txt = JSON.stringify(inp);
   NET.inT -= dt;
-  if (txt!==NET.lastIn || NET.inT<=0){ NET.lastIn = txt; NET.inT = 0.5; netSend({role:'guest', id:NET.myId, h:G.hero, in:inp}); }
+  if (txt!==NET.lastIn || NET.inT<=0){ NET.lastIn = txt; NET.inT = 0.5; netSend({role:'guest', id:NET.myId, nm:NET.nm, h:G.hero, in:inp}); }
 }
 function guestFrame(dt){
   netPoll();
   const hp = NET.hostP;
-  if (NET.g.ready && hp && hp.w && hp.w!==NET.g.lastSnap){ NET.g.lastSnap = hp.w; try { netGuestApply(hp.w); } catch(e){ console.error(e); } }
+  if (NET.g.ready && NET.g.in && hp && hp.w && hp.w!==NET.g.lastSnap){ NET.g.lastSnap = hp.w; try { netGuestApply(hp.w); } catch(e){ console.error(e); } }
   if (G.cine) cineRender(dt);
   else if (G.title) titleRender();
   else if (G.mode==='battle' && B && B.p){ guestBattleTick(dt); battleRender(); }
@@ -6930,3 +7039,4 @@ showIntro();
 requestAnimationFrame(frame);
 })();
 </script>
+</body></html>

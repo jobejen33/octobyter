@@ -137,9 +137,26 @@ kbd{font-family:var(--font-display);font-size:12px;background:#2c382d;padding:1p
 .online p{margin:0;font-size:14px;color:var(--muted);line-height:1.4}
 .tin{font:inherit;font-size:17px;color:var(--cream);background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.18);padding:8px 10px;min-width:0;flex:1 1 120px}
 .tin:focus{outline:none;border-color:var(--gold)}
-#code-in{text-transform:uppercase;letter-spacing:.2em;flex:0 1 120px}
+#code-in{text-transform:uppercase;letter-spacing:.12em;flex:0 1 170px}
+#gate{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:6px;width:min(320px,calc(100vw - 24px));pointer-events:none}
+#gate>*{pointer-events:auto}
+#gate-toggle{font-family:var(--font-display);font-size:15px;color:var(--cream);background:rgba(18,26,20,.88);border:0;padding:6px 12px 8px;box-shadow:inset 2px 2px 0 rgba(255,255,255,.14),inset -2px -2px 0 rgba(0,0,0,.35),0 0 0 2px rgba(0,0,0,.45);cursor:pointer}
+#gate-toggle.ask{background:var(--gold);color:#2a2008;box-shadow:inset 0 -3px 0 #a8841a,0 0 0 2px var(--panel-edge)}
+#gate-body{box-sizing:border-box;width:100%;background:var(--panel);box-shadow:inset 3px 3px 0 rgba(255,255,255,.08),inset -3px -3px 0 rgba(0,0,0,.35),0 0 0 3px var(--panel-edge);padding:10px;display:flex;flex-direction:column;gap:6px;color:var(--cream)}
+#gate-body h3{margin:2px 0 0;font-family:var(--font-display);font-weight:500;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+#gate-body p{margin:0;font-size:14px;color:var(--muted);line-height:1.35}
+.grow{display:flex;align-items:center;gap:6px;font-size:15px;background:rgba(255,255,255,.05);padding:4px 6px}
+.grow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow button{font-family:var(--font-display);font-size:13px;border:0;padding:4px 8px 6px;cursor:pointer;color:var(--cream);background:#2c382d;box-shadow:inset 0 -3px 0 #141a14}
+.grow button.yes{background:var(--grass);box-shadow:inset 0 -3px 0 var(--grass-deep)}
+.grow button.no{background:#8e2a22;box-shadow:inset 0 -3px 0 #561812}
+.grow button:disabled{opacity:.4;cursor:default}
+@media (pointer:coarse){#gate{bottom:auto;right:auto;left:max(12px,env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));flex-direction:column;align-items:flex-start}}
+#lobby-pw{color:var(--cream)}
+#lobby-pw b{color:var(--gold);letter-spacing:.05em}
 #net-msg{color:var(--gold)!important;min-height:1em}
-#lobby-code{color:var(--gold);letter-spacing:.15em}
+#lobby-code{color:var(--gold);letter-spacing:.1em;white-space:nowrap}
+#lobby .win{font-size:clamp(24px,6.5vw,44px)}
 #lobby-list{display:flex;flex-direction:column;gap:6px}
 .lrow{display:flex;align-items:center;gap:8px;font-size:16px;background:rgba(255,255,255,.05);padding:6px 8px}
 .lrow b{width:16px;height:16px;flex:none}
@@ -212,6 +229,7 @@ body.touch.waiting .spectag{display:none}
     <div class="opt"><span>Team size</span><div class="seg" data-opt="size"><button type="button" data-v="1" aria-pressed="true">Solo</button><button type="button" data-v="2" aria-pressed="false">Duos</button><button type="button" data-v="3" aria-pressed="false">Trios</button><button type="button" data-v="4" aria-pressed="false">Squads</button></div></div>
     <div class="opt"><span>Bots</span><div class="seg" data-opt="bots"><button type="button" data-v="easy" aria-pressed="true">Easy</button><button type="button" data-v="normal" aria-pressed="false">Normal</button><button type="button" data-v="hard" aria-pressed="false">Hard</button><button type="button" data-v="hardcore" aria-pressed="false">Hardcore</button></div></div>
     <p class="optdesc" id="optdesc"></p>
+    <p class="optdesc" id="lockhint" hidden>🔒 Inside Claude the mouse can't be locked, so the game uses mouse look instead. For a locked mouse, <a href="https://jobejen33.github.io/octobyter/games/dragon-wars/" target="_blank" rel="noopener" style="color:var(--gold)">play Dragon Wars on the Octobyter website</a>. Online play works there too: share the 4-letter code with friends on the website.</p>
     <div class="row">
       <button id="play" class="btn" type="button">Start game</button>
       <button id="resume" class="btn secondary" type="button" hidden>Keep playing</button>
@@ -221,9 +239,10 @@ body.touch.waiting .spectag{display:none}
     <section class="mystats"><h2>Your stats</h2><p id="my-stats"></p><button id="stats-reset" type="button">Reset</button></section>
     <section class="online">
       <h2>Play online with friends</h2>
-      <p>Up to 7 players, each on their own computer. One person hosts and shares the 4-letter code. Everyone needs this game open in claude.ai, signed in, with the game shared to them. Bots fill the empty spots using the settings above.</p>
+      <p>Up to 7 players, each on their own computer. The host picks a password and gets an 8-letter code. Give your friends both yourself, in person or by phone or text, never anywhere public. Nobody gets in until the host lets them in, and the host can remove anyone. Everyone opens Dragon Wars in Claude (shared with them) or on the Octobyter website. Bots fill the empty spots using the settings above.</p>
       <div class="row"><input id="nick" class="tin" type="text" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Your name"></div>
-      <div class="row"><button id="host-btn" class="btn secondary" type="button">Host a game</button><input id="code-in" class="tin" type="text" maxlength="4" placeholder="Code" autocomplete="off" aria-label="Game code"><button id="join-btn" class="btn secondary" type="button">Join</button></div>
+      <div class="row"><input id="pw-in" class="tin" type="text" maxlength="32" placeholder="Password (everyone types the same one)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Game password"></div>
+      <div class="row"><button id="host-btn" class="btn secondary" type="button">Host a game</button><input id="code-in" class="tin" type="text" maxlength="9" placeholder="Code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Game code"><button id="join-btn" class="btn secondary" type="button">Join</button></div>
       <p id="net-msg" aria-live="polite"></p>
     </section>
     <section class="help">
@@ -265,6 +284,7 @@ body.touch.waiting .spectag{display:none}
 <div id="lobby" class="overlay" hidden>
   <div class="panel">
     <p class="win">Code: <span id="lobby-code"></span></p>
+    <p class="tag" id="lobby-pw" hidden></p>
     <p class="tag" id="lobby-info"></p>
     <div class="opt"><span>Your team</span><div class="seg" id="team-pick"><button type="button" data-t="0" aria-pressed="false">Red</button><button type="button" data-t="1" aria-pressed="true">Blue</button><button type="button" data-t="2" aria-pressed="false">Green</button><button type="button" data-t="3" aria-pressed="false">Yellow</button><button type="button" data-t="4" aria-pressed="false">Aqua</button><button type="button" data-t="5" aria-pressed="false">Pink</button></div></div>
     <div id="lobby-list"></div>
@@ -272,6 +292,7 @@ body.touch.waiting .spectag{display:none}
     <div class="row"><button id="lobby-start" class="btn" type="button">Start game</button><button id="lobby-leave" class="btn secondary" type="button">Leave</button></div>
   </div>
 </div>
+<div id="gate" hidden><button id="gate-toggle" type="button"></button><div id="gate-body" hidden></div></div>
 
 <div id="end" class="overlay" hidden>
   <div class="panel">
@@ -285,8 +306,19 @@ body.touch.waiting .spectag{display:none}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+/* If the game can't load (a blocked download, no 3D graphics, a bug), show a plain message instead of a menu that silently does nothing. */
+(function(){ let shown=false;
+  function show(msg){ if(shown) return; shown=true; const d=document.createElement('div');
+    d.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:999;max-width:min(560px,calc(100% - 32px));background:#5a1212;color:#fff;font:600 15px/1.4 system-ui,sans-serif;padding:12px 16px;border:3px solid #ff6b5a;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.5)';
+    d.textContent=msg; (document.body||document.documentElement).appendChild(d); }
+  window.__gameFail=show;
+  addEventListener('error',e=>{ if(e.target&&e.target.tagName==='SCRIPT'&&/three/.test(e.target.src||'')) show("Dragon Wars couldn't download its 3D graphics part (three.js from cdnjs.cloudflare.com). If you use Brave, click the lion icon in the address bar and turn Shields off for this site, then reload."); else if(e.message) show('Dragon Wars hit a problem while loading: '+e.message+' . Tell Claude this exact message.'); },true);
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__gameFail&&window.__gameFail(&quot;Dragon Wars couldn't download its 3D graphics part (three.js from cdnjs.cloudflare.com). If you use Brave, click the lion icon in the address bar and turn Shields off for this site, then reload.&quot;)"></script>
+<script>
+if(typeof THREE==='undefined'&&window.__gameFail) window.__gameFail("Dragon Wars couldn't download its 3D graphics part. If you use Brave, click the lion icon in the address bar and turn Shields off for this site, then reload.");
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1345,6 +1377,15 @@ function showStats(){ const s=loadStats(), el=document.getElementById('my-stats'
   el.textContent=s.games?`${s.games} game${s.games===1?'':'s'} · ${s.wins} win${s.wins===1?'':'s'} · ${s.kills} knockouts · ${s.finals} final kills · ${s.beds} beds broken`:'Play a game to start counting your wins, knockouts and beds broken.'; }
 
 /* Spectating: once you're out, fly around and watch */
+// Out of the game, but your team wins a bed back (steals a dragon, takes one out of the stable, or gets their own home)? Then you come back!
+function reviveCheck(){
+  for(const e of ents){ if(e.remote||!e.elim||e.left) continue;
+    if(!teamHasBed(e.team)||!teamMembers(e.team).some(o=>o!==e&&!o.elim)) continue;
+    e.elim=false; e.alive=false; e.respawn=e.human!=null?4:5;
+    if(e.spec){ e.spec=false; if(e.pane) e.pane.el.classList.remove('spec'); }
+    netAct({k:'back',id:e.id}); feed(`${e.name} is coming back! Their team won a bed back.`,TEAMS[e.team].col);
+    if(e.human!=null) toast(e,'Your team got a bed back. You\'re coming back!'); }
+}
 function startSpectate(e){ e.spec=true; e.y=Math.max(e.y,SY+10); e.pitch=-.5; e.vx=e.vy=e.vz=0; if(e.pane) e.pane.el.classList.add('spec'); }
 function specFly(e,dt){
   const K=e.human===0?P1:P2, k=c=>keys.has(c), T=e.human===0&&TOUCH, turn=2.6*dt;
@@ -1947,7 +1988,7 @@ function updateHUD(e){
   p.spectag.hidden=!e.spec;
   if(!e.alive&&e.spec) p.dead.hidden=true;
   else if(!e.alive){ p.dead.hidden=false; const h=p.dead.querySelector('h2'), t=p.dead.querySelector('p');
-    if(e.elim){ h.textContent='Out of the game'; t.textContent='Your bed was gone. Watch your team finish it!'; }
+    if(e.elim){ h.textContent='Out of the game'; t.textContent='Your team has no beds. If a teammate wins one back, you come back!'; }
     else { h.textContent='Knocked out'; t.textContent='Back in '+Math.ceil(e.respawn)+'…'; } }
   else p.dead.hidden=true;
   const showHint=e.alive&&!p.shopOpen&&e.aimK;
@@ -1963,7 +2004,7 @@ function updateTeams(){
 
 /* ---------- Cameras & render ---------- */
 const canvas=$('view');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:false});
+let renderer; try{ renderer=new THREE.WebGLRenderer({canvas,antialias:false}); }catch(err){ window.__gameFail&&window.__gameFail("Dragon Wars needs 3D graphics (WebGL), and this browser has it turned off. In Brave or Chrome: Settings > System > turn on 'Use graphics acceleration when available', then restart the browser."); throw err; }
 renderer.setPixelRatio(Math.min(TOUCH?1.5:2,devicePixelRatio||1));
 const SKY=0x0d1024; renderer.setClearColor(SKY); scene.fog=TOUCH?new THREE.Fog(SKY,34,92):new THREE.Fog(SKY,45,120);
 const cams=[0,1].map(i=>{ const c=new THREE.PerspectiveCamera(72,1,.05,240); c.rotation.order='YXZ'; c.layers.enableAll(); c.layers.disable(1+i); c.layers.disable(5-i); return c; });
@@ -2078,7 +2119,8 @@ let lockFails=0;
 /* Free look: some pages (like the Claude app) don't let a game lock the mouse. Then the game hides the arrow itself,
    turns with plain mouse movement, and keeps turning while the mouse sits near the left or right edge. */
 let inFrame=false; try{ inFrame=window.self!==window.top; }catch(err){ inFrame=true; }
-let freeLook=inFrame, freeTold=false, mouseIn=false, mouseX=0, mouseY=0;
+let freeLook=inFrame, freeTold=false; if(inFrame&&!TOUCH) $('lockhint').hidden=false;
+let _fl0=0, mouseIn=false, mouseX=0, mouseY=0;
 function relockMouse(fromClick){
   if(TOUCH||state!=='play'||document.pointerLockElement) return; const e=humans[0]; if(!e||e.pane.shopOpen) return;
   if(freeLook&&!fromClick) return; // in free look, only a click tries the real lock again
@@ -2092,7 +2134,7 @@ document.addEventListener('pointerlockchange',()=>{ if(document.pointerLockEleme
 function freeLookTick(dt){
   const e=humans[0], on=freeLook&&!TOUCH&&state==='play'&&e&&!e.pane.shopOpen&&!document.pointerLockElement;
   document.body.classList.toggle('freelook',!!on);
-  if(on&&!freeTold&&waitLeft<=0){ freeTold=true; toast(e,'Mouse look: move the mouse to look around. Rest it near the left or right edge to keep turning.'); }
+  if(on&&!freeTold&&waitLeft<=0){ freeTold=true; toast(e,'Mouse look: move the mouse to look around, rest it near an edge to keep turning. For a locked mouse, play on the Octobyter website (link in the menu).'); }
   const slipped=!mouseIn&&performance.now()-leftAt<2000; // pushed past the edge: keep turning for a moment
   if(!on||!(mouseIn||slipped)||!e.alive) return;
   const w=humans.length===2?innerWidth/2:innerWidth, zone=w*.12, vz=innerHeight*.08;
@@ -2113,7 +2155,7 @@ function tick(now){
     for(const e of ents){
       e.hitCd-=dt;
       if(e.remote){ netFollow(e,dt); continue; }
-      if(!e.alive){ if(!e.elim){ e.respawn-=dt; if(e.respawn<=0){ spawn(e); if(e.human!=null) toast(e,'You\'re back!'); } } else if(e.spec) humanUpdate(e,dt); continue; }
+      if(!e.alive){ if(e.elim) reviveCheck(); if(!e.elim){ e.respawn-=dt; if(e.respawn<=0){ spawn(e); if(e.human!=null) toast(e,'You\'re back!'); } } else if(e.spec) humanUpdate(e,dt); continue; }
       if(e.blindT>0) e.blindT-=dt; if(e.slowT>0) e.slowT-=dt; fxTick(e,dt);
       if(e.human!=null) humanUpdate(e,dt); else if(waiting) waitBot(e,dt); else botUpdate(e,dt);
       if(e.dragon) e.climbing=false; else if(onLadder(e)) ladderPhysics(e); else { e.climbing=false; if(inWater(e)) waterPhysics(e,dt); else { e.vy-=26*dt; if(e.vy<-40) e.vy=-40; } }
@@ -2265,7 +2307,7 @@ function netFollow(e,dt){
 function netSend(){
   const n=NET, me=humans[0], inGame=state==='play'||state==='end';
   const p={v:1,nick:n.nick,team:n.team,host:n.host||null,g:inGame?n.game:null,me:null,log:null,set:null,ph:null,ro:null,win:null,bots:null,gc:null,beds:null,mobs:null};
-  if(n.host){ p.set={teams:opts.teams,size:opts.size,bots:opts.bots}; p.ph=n.ph; p.ro=n.ph==='lobby'?null:n.ro; p.win=n.win==null?null:n.win; }
+  if(n.host){ p.set={teams:opts.teams,size:opts.size,bots:opts.bots}; p.ph=n.ph; p.ro=n.ph==='lobby'?null:n.ro; p.win=n.win==null?null:n.win; p.ok=[...n.ok]; p.ban=Object.entries(n.ban); }
   if(inGame){
     if(me&&n.byId[me.id]) p.me=meState(me);
     p.log=n.log;
@@ -2281,6 +2323,7 @@ function netApply(a,peer){
   switch(a.k){
     case 'set': { const x=a.x|0,y=a.y|0,z=a.z|0,b=a.b|0; if(inB(x,y,z)&&b>=0&&b<=32&&!isBed(get(x,y,z))&&!isBed(b)) setBlock(x,y,z,b,b!==AIR); break; }
     case 'bed': if(bases[a.t|0]) breakBed(a.t|0,by[a.by]||null,true); break;
+    case 'back': { const e=by[a.id]; if(e&&e.remote){ e.elim=false; feed(`${e.name} is coming back! Their team won a bed back.`,TEAMS[e.team].col); } break; }
     case 'stall': { const e=by[a.id]; if(e&&bases[a.u|0]) stallDragon(e,a.u|0,true); break; }
     case 'unstall': { const e=by[a.id]; if(e&&bases[a.u|0]) unstallDragon(e,a.u|0,true); break; }
     case 'hit': { const v=by[a.to]; if(v&&!v.remote&&v.alive){ const wm=inWater(v)?.3:1; v.vx+=Math.max(-14,Math.min(14,+a.kx||0))*wm; v.vz+=Math.max(-14,Math.min(14,+a.kz||0))*wm; v.vy=Math.max(v.vy,(a.ky!=null?Math.max(0,Math.min(12,+a.ky||0)):4.6)*wm); v.onGround=false; damage(v,Math.max(0,Math.min(12,+a.d||0)),by[a.by]||null); SND.hit(); } break; }
@@ -2339,7 +2382,7 @@ function netToLobby(){
   renderLobby(true);
 }
 function netLeave(msg){
-  if(!NET) return; const r=NET.room; NET=null; r.leave().catch(()=>{});
+  if(!NET) return; const r=NET.room; NET=null; r.leave().catch(()=>{}); renderGate();
   if(state==='play'||state==='end'||state==='pause'){ state='menu'; clearWorld(); buildMap(); $('panes').innerHTML=''; humans=[]; layoutPanes(); }
   $('lobby').hidden=true; $('end').hidden=true; $('teams').hidden=true; $('menu-btn').hidden=true; $('menu').hidden=false; $('resume').hidden=true; $('leave-online').hidden=true;
   $('play').textContent='Start game'; $('net-msg').textContent=msg||'';
@@ -2348,7 +2391,8 @@ let lobbyT=0;
 function renderLobby(force){
   if(!NET) return; lobbyT-=1; if(!force&&lobbyT>0) return; lobbyT=12;
   const n=NET, peers=n.room.peers(), hostP=peers.find(p=>p.presence&&p.presence.host), set=(n.host?{teams:opts.teams,size:opts.size,bots:opts.bots}:(hostP&&hostP.presence.set))||null;
-  $('lobby-code').textContent=n.code.toUpperCase();
+  $('lobby-code').textContent=fmtCode(n.code);
+  const pwEl=$('lobby-pw'); pwEl.hidden=!n.host; if(n.host){ pwEl.textContent='Password: '; const b=document.createElement('b'); b.textContent=n.pw; pwEl.appendChild(b); pwEl.appendChild(document.createTextNode('. Tell your friends the code and password yourself. You let each person in from the Players box in the corner.')); }
   const people=peers.filter(p=>p.presence&&p.presence.nick);
   $('lobby-info').textContent=set?`${set.teams===2?2:set.teams===6?6:4} teams · teams of ${Math.max(1,Math.min(4,set.size|0))} · ${set.bots==='normal'?'Normal':'Easy'} bots fill empty spots · ${people.length} of 7 players here`:'Waiting for the host…';
   const list=$('lobby-list'); list.textContent='';
@@ -2359,16 +2403,24 @@ function renderLobby(force){
   $('team-pick').querySelectorAll('button').forEach((b,i)=>{ b.hidden=i>=nt; b.setAttribute('aria-pressed',String(n.team===i)); b.disabled=counts[i]>=4&&n.team!==i; });
   if(n.team>=nt){ n.team=pickTeam(nt); n.sendT=0; }
   $('lobby-start').hidden=!n.host; $('lobby-wait').hidden=n.host;
+  if(!n.host) $('lobby-wait').textContent=n.admitted?'You\'re in! Waiting for the host to start…':'Asking the host to let you in…';
 }
 function netTick(dt){
   const n=NET; n.sendT-=dt; if(n.sendT<=0){ n.sendT=1/15; netSend(); }
   const peers=n.room.peers();
   if(!n.myPeer){ const me=peers.find(p=>p.sameTab); if(me) n.myPeer=me.peer; }
+  if(!n.host&&n.myPeer){ const h=netHostRaw(); if(h){ const pr=h.presence, bn=Array.isArray(pr.ban)?pr.ban:[], mine=bn.find(b=>Array.isArray(b)&&b[0]===n.myPeer);
+      if(mine){ netLeave(mine[1]==='k'?'The host removed you from that game.':'The host didn\'t let you into that game.'); return; }
+      const was=n.admitted; n.admitted=Array.isArray(pr.ok)&&pr.ok.includes(n.myPeer); if(was&&!n.admitted){ netLeave('The host removed you from that game.'); return; } if(n.admitted!==was) renderLobby(true); } }
+  { const now=new Set(peers.map(p=>p.peer)), raw=n.room.raw.peers();
+    if(n.prevAllowed) for(const id of n.prevAllowed) if(!now.has(id)){ const rp=raw.find(p=>p.peer===id); if(rp){ netPeersChanged({left:[rp],joined:[]}); if(NET!==n) return; } }
+    n.prevAllowed=now; }
+  renderGate();
   const inGame=state==='play'||state==='end', mobLists=[];
   for(const p of peers){ if(p.sameTab) continue; const pr=p.presence||{};
     if(pr.host) n.hostPeer=p.peer;
     if(pr.host&&!n.host){
-      if(!inGame&&pr.ph==='play'&&pr.g&&Array.isArray(pr.ro)&&n.myPeer&&pr.g!==n.lastGame){ n.lastGame=pr.g; startOnline(pr); return; }
+      if(!inGame&&pr.ph==='play'&&pr.g&&Array.isArray(pr.ro)&&n.myPeer&&n.admitted&&pr.g!==n.lastGame){ n.lastGame=pr.g; startOnline(pr); return; }
       if(inGame&&pr.ph==='lobby'){ netToLobby(); return; }
     }
     if(!inGame||pr.g!==n.game) continue;
@@ -2392,25 +2444,117 @@ function netPeersChanged(ch){
   if(!NET) return; const n=NET;
   for(const p of ch.left){
     if(p.peer===n.hostPeer&&!n.host){ netLeave('The host left the game.'); return; }
-    const e=n.byId['P'+p.peer]; if(e&&(state==='play'||state==='end')){ e.alive=false; e.elim=true; e.model.g.visible=false; dropHeldBeds(e); feed(`${e.name} left the game.`,TEAMS[e.team].col); checkEnd(); }
+    const e=n.byId['P'+p.peer]; if(e&&!e.left&&(state==='play'||state==='end')){ e.alive=false; e.elim=true; e.left=true; e.model.g.visible=false; dropHeldBeds(e); feed(`${e.name} left the game.`,TEAMS[e.team].col); checkEnd(); }
   }
+}
+/* ---------- Keeping online games private ----------
+   1. Codes are 8 letters/numbers (about 850 billion possibilities).
+   2. A password: the room everyone meets in is named from a fingerprint of code + password, so a wrong password
+      lands you in an empty room. On the web the password also encrypts how computers find each other.
+   3. The host lets each person in (or says no), and can remove anyone at any time.
+      Everyone ignores anyone the host hasn't let in; on the web nobody even sends them the game. */
+const CODE_ABC='abcdefghjkmnpqrstuvwxyz23456789', CODE_RE=/^[abcdefghjkmnpqrstuvwxyz23456789]{8}$/;
+const cleanCode=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const fmtCode=c=>String(c).toUpperCase().replace(/^(.{4})(.{4})$/,'$1-$2');
+const cleanPw=v=>String(v||'').trim().toLowerCase().slice(0,32); // capitals don't matter, so kids can't get stuck on them
+async function roomKey(code,pw){
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dragon-wars|'+code+'|'+pw));
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40);
+}
+function netHostRaw(){ return NET&&NET.room.raw.peers().find(p=>!p.sameTab&&p.presence&&p.presence.host)||null; }
+function netAllowed(p){
+  const n=NET; if(!n) return false; if(p.sameTab) return true;
+  if(p.kind&&p.kind!=='viewer') return false;
+  if(n.host) return n.ok.has(p.peer);
+  const pr=p.presence||{}; if(pr.host) return true;
+  const h=netHostRaw(); return !!(h&&Array.isArray(h.presence.ok)&&h.presence.ok.includes(p.peer));
+}
+// the rest of the online code sees only the host and the people the host let in
+function gateRoom(raw){
+  return { raw, web:!!raw.web, presence:p=>raw.presence(p), peers:()=>raw.peers().filter(netAllowed), onPeers:(a,b)=>raw.onPeers(a,b), leave:()=>raw.leave() };
+}
+let gateSig='';
+function renderGate(){
+  const el=$('gate'), n=NET;
+  if(!n||!n.host){ if(!el.hidden) el.hidden=true; gateSig=''; return; }
+  const raw=n.room.raw.peers(), nm=p=>cleanName(p.presence&&p.presence.nick)||'Someone';
+  const pend=raw.filter(p=>!p.sameTab&&(!p.kind||p.kind==='viewer')&&p.presence&&p.presence.nick&&!p.presence.host&&!n.ok.has(p.peer)&&!n.ban[p.peer]);
+  const inn=raw.filter(p=>!p.sameTab&&n.ok.has(p.peer));
+  for(const p of pend) if(!n.asked.has(p.peer)){ n.asked.add(p.peer); n.gateOpen=true; if(state==='play'||state==='end') feed(`${nm(p)} wants to join. Open the menu to let them in.`,'#f4c542'); }
+  const sig=JSON.stringify([n.gateOpen,pend.map(p=>[p.peer,nm(p)]),inn.map(p=>[p.peer,nm(p)])]);
+  el.hidden=false; if(sig===gateSig) return; gateSig=sig;
+  const tg=$('gate-toggle'), body=$('gate-body');
+  tg.textContent=pend.length?`${pend.length} want${pend.length>1?'':'s'} to join`:`Players (${inn.length+1})`; tg.classList.toggle('ask',pend.length>0);
+  body.hidden=!n.gateOpen; body.textContent='';
+  const h=t=>{ const e=document.createElement('h3'); e.textContent=t; body.appendChild(e); };
+  const row=(p,btns)=>{ const d=document.createElement('div'); d.className='grow'; const s=document.createElement('span'); s.textContent=nm(p); d.appendChild(s);
+    for(const [label,cls,fn,dis] of btns){ const b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=label; b.disabled=!!dis; b.addEventListener('click',fn); d.appendChild(b); } body.appendChild(d); };
+  const redo=()=>{ n.sendT=0; gateSig=''; renderGate(); renderLobby(true); };
+  const full=inn.length+1>=7;
+  if(pend.length){ h('Wants to join'); for(const p of pend) row(p,[['Let in','yes',()=>{ if(full) return; n.ok.add(p.peer); redo(); },full],['No','no',()=>{ n.ban[p.peer]='n'; redo(); }]]); }
+  h('In this game');
+  const me=document.createElement('p'); me.textContent=`${cleanName(n.nick)||'You'} (you, the host)`; body.appendChild(me);
+  for(const p of inn) row(p,[['Remove','no',()=>{ n.ok.delete(p.peer); n.ban[p.peer]='k'; redo(); }]]);
+  if(!pend.length&&!inn.length){ const e=document.createElement('p'); e.textContent='Nobody else is here yet. When a friend joins with your code and password, they show up here and wait for you to let them in.'; body.appendChild(e); }
+}
+$('gate-toggle').addEventListener('click',()=>{ if(!NET) return; NET.gateOpen=!NET.gateOpen; gateSig=''; renderGate(); });
+['pointerdown','mousedown','mouseup','click','touchstart','wheel','contextmenu'].forEach(t=>$('gate').addEventListener(t,ev=>ev.stopPropagation()));
+
+/* Web online play (on the Octobyter website or any normal web page): players connect straight to each other with Trystero.
+   This wraps it to look exactly like the Claude room the rest of the online code already uses: presence(), peers(), onPeers(), leave(). */
+async function webRoomJoin(name,pw){
+  const mod=await import('https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm');
+  const room=mod.joinRoom({appId:'octobyter-dragon-wars', identity:'none', password:pw}, name);
+  const info=await room.getSelf();
+  const self={peer:info.peerId,presence:null,sameTab:true,kind:'viewer'}, others=new Map();
+  const pres=room.makeAction('pres'); let onLeft=null;
+  const get=id=>{ let o=others.get(id); if(!o){ o={peer:id,presence:null,sameTab:false,kind:'viewer',t:performance.now()}; others.set(id,o); } return o; };
+  pres.onMessage((data,ctx)=>{ const o=get(ctx.peerId); o.presence=data; o.t=performance.now(); });
+  // Who hears what: the host sends the game only to players it let in, and just a short "who's in" note to anyone waiting.
+  // Players send only to the host and to the other players the host let in. Nobody else gets anything.
+  const sendTo=(p,ids)=>{ if(!p||!ids.length) return Promise.resolve(); const n=NET, full=[], stub=[];
+    for(const id of ids){ const o=others.get(id), pr=(o&&o.presence)||{};
+      if(!n) continue;
+      if(n.host){ (n.ok.has(id)?full:stub).push(id); }
+      else if(pr.host||netAllowed({peer:id,presence:pr,kind:'viewer'})) full.push(id); }
+    const jobs=[]; if(full.length) jobs.push(pres.send(p,{target:full}).catch(()=>{}));
+    if(stub.length&&p.host) jobs.push(pres.send({v:1,nick:p.nick,team:p.team,host:true,set:p.set,ph:'lobby',g:null,ok:p.ok,ban:p.ban},{target:stub}).catch(()=>{}));
+    return Promise.all(jobs); };
+  room.onPeerJoin(({peerId})=>{ get(peerId); sendTo(self.presence,[peerId]); });
+  const drop=id=>{ const o=others.get(id); if(!o) return; others.delete(id); if(onLeft) onLeft({left:[o],joined:[]}); };
+  room.onPeerLeave(({peerId})=>drop(peerId));
+  const sweep=setInterval(()=>{ const now=performance.now(); for(const [id,o] of others) if(o.presence&&now-o.t>12000) drop(id); },3000); // a frozen or closed tab
+  return {
+    web:true,
+    presence(p){ self.presence=p; return sendTo(p,[...others.keys()]); },
+    peers(){ return [self,...others.values()]; },
+    onPeers(cb){ onLeft=cb; },
+    leave(){ clearInterval(sweep); return room.leave(); }
+  };
 }
 async function netOpen(code,host){
   const msg=$('net-msg'), nick=($('nick').value||'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,12);
   if(!nick){ msg.textContent='Type your name first.'; $('nick').focus(); return; }
-  if(!/^[a-z0-9]{4}$/.test(code)){ msg.textContent='Game codes are 4 letters or numbers.'; return; }
+  const pw=cleanPw($('pw-in').value);
+  if(pw.length<4){ msg.textContent='Type a password first (at least 4 letters or numbers). Everyone in the game types the same one.'; $('pw-in').focus(); return; }
+  if(!CODE_RE.test(code)){ msg.textContent='Game codes are 8 letters or numbers, like ABCD-2345.'; $('code-in').focus(); return; }
   msg.textContent='Connecting…';
-  const room=window.claude&&window.claude.use?await window.claude.use('room'):null;
-  if(!room){ msg.textContent='Online play only works on this page in claude.ai, signed in.'; return; }
-  let named; try{ named=await room.join('bw-'+code); }catch(err){ msg.textContent='Could not connect ('+((err&&err.code)||'error')+'). Try again in a moment.'; return; }
+  let key; try{ key=await roomKey(code,pw); }catch(err){ msg.textContent='This browser can\'t lock the game with a password. Try Chrome, Edge or Firefox.'; return; }
+  let room=null; if(window.claude&&window.claude.use){ try{ room=await window.claude.use('room'); }catch(err){ room=null; } }
+  let named;
+  if(room){ try{ named=await room.join('bw-'+key); }catch(err){ msg.textContent='Could not connect ('+((err&&err.code)||'error')+'). Try again in a moment.'; return; } }
+  else { try{ named=await webRoomJoin('bw-'+key,pw); }catch(err){ msg.textContent='Could not start online play. If you use Brave, turn Shields off for this site (lion icon) and try again.'; return; } }
   if(state!=='menu') { state='menu'; clearWorld(); buildMap(); $('panes').innerHTML=''; layoutPanes(); }
-  NET={room:named,code,host,nick,team:pickTeam(host?opts.teams:4),log:[],seq:0,seen:{},byId:{},botEnts:[],sendT:0,ph:host?'lobby':null,game:null,myPeer:null,hostPeer:null,win:null,ro:null,lastGame:null};
+  const gated=gateRoom(named);
+  NET={room:gated,code,pw,host,nick,team:pickTeam(host?opts.teams:4),log:[],seq:0,seen:{},byId:{},botEnts:[],sendT:0,ph:host?'lobby':null,game:null,myPeer:null,hostPeer:null,win:null,ro:null,lastGame:null,
+    ok:new Set(),ban:{},asked:new Set(),admitted:false,prevAllowed:null,gateOpen:false};
   named.onPeers(netPeersChanged,()=>netLeave('Lost the connection to the game.'));
   msg.textContent=''; $('menu').hidden=true; $('lobby').hidden=false; $('leave-online').hidden=false; renderLobby(true);
-  if(!host) setTimeout(()=>{ if(NET&&NET.room===named&&!named.peers().some(p=>!p.sameTab&&p.presence&&p.presence.host)) netLeave('No game with that code is open right now.'); },6000);
+  if(!host) setTimeout(()=>{ if(NET&&NET.room===gated&&!named.peers().some(p=>!p.sameTab&&p.presence&&p.presence.host)) netLeave('No game found with that code and password. Check both with the host, and that the host is still on the lobby screen.'); },named.web?20000:6000); // finding each other on the web can take a few seconds
 }
-$('host-btn').addEventListener('click',()=>{ const A='abcdefghjkmnpqrstuvwxyz23456789'; let c=''; for(let i=0;i<4;i++) c+=A[Math.floor(Math.random()*A.length)]; netOpen(c,true); });
-$('join-btn').addEventListener('click',()=>netOpen(($('code-in').value||'').toLowerCase().trim(),false));
+$('host-btn').addEventListener('click',()=>{ const r=new Uint32Array(8); crypto.getRandomValues(r); let c=''; for(let i=0;i<8;i++) c+=CODE_ABC[r[i]%CODE_ABC.length]; netOpen(c,true); });
+$('join-btn').addEventListener('click',()=>netOpen(cleanCode($('code-in').value),false));
+$('pw-in').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ if(cleanCode($('code-in').value)) $('join-btn').click(); else $('code-in').focus(); } });
 $('code-in').addEventListener('keydown',ev=>{ if(ev.key==='Enter') $('join-btn').click(); });
 $('team-pick').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b||!NET||b.disabled) return; NET.team=+b.dataset.t; NET.sendT=0; renderLobby(true); });
 $('lobby-start').addEventListener('click',()=>{ const n=NET; if(!n||!n.host) return; if(!n.myPeer){ return; }
