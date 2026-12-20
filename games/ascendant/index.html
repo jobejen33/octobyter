@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ASCENDANT — Deck of the Tower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f0d0c; --bg2:#1a1715; --panel:#221e1b; --panel2:#2a2521;
+    --bone:#e9e1d0; --bone-dim:#a89f8d; --gold:#c9a227; --gold-dim:#8a7220; --gold-bright:#e6c454;
+    --attack:#b3402f; --attack-dim:#7a2c20;
+    --skill:#3f8577; --skill-dim:#2b5c51;
+    --power:#8a5fb0; --power-dim:#5f4079;
+    --hp:#a03030; --block:#5a7a9a; --poison:#5c8a3a; --weak:#8a6a30; --vuln:#a04a3a;
+    --line:#3a332d;
+    --display-font:'Cinzel',Georgia,'Times New Roman',serif;
+    --body-font:'EB Garamond',Georgia,'Times New Roman',serif;
+    /* self-contained parchment grain — an inline SVG noise filter, no network dependency */
+    --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/></svg>");
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--bone);
+    font-family:var(--body-font);font-size:15px;overflow:hidden;}
+  #app{width:100vw;height:100vh;position:relative;overflow:hidden;
+    background:
+      var(--grain),
+      radial-gradient(ellipse 900px 600px at 50% -10%, rgba(201,162,39,.06), transparent 60%),
+      radial-gradient(ellipse 1200px 900px at 50% 110%, rgba(0,0,0,.5), transparent 55%),
+      var(--bg);}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;
+    animation:screenIn .28s ease both;}
+  .screen.active{display:flex;}
+  @keyframes screenIn{from{opacity:0;}to{opacity:1;}}
+  h1,h2,h3{font-family:var(--display-font);font-weight:700;letter-spacing:1px;margin:0 0 8px;}
+  h2{position:relative;padding-bottom:10px;}
+  h2::after{content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:52px;height:2px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);}
+  .titlefont{font-family:var(--display-font);}
+  .eyebrow{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gold-dim);margin-bottom:4px;font-family:var(--display-font);}
+  .sub{color:var(--bone-dim);font-size:14px;font-style:italic;}
+  button{font-family:var(--body-font);font-size:14px;cursor:pointer;border:1px solid var(--line);
+    background:linear-gradient(180deg,#2e2822,#221e1a);color:var(--bone);border-radius:3px;padding:8px 16px;
+    transition:all .12s;letter-spacing:.3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 2px 4px rgba(0,0,0,.4);}
+  button:hover:not(:disabled){border-color:var(--gold-dim);background:linear-gradient(180deg,#3a3228,#2a241d);transform:translateY(-1px);}
+  button:active:not(:disabled){transform:translateY(0);box-shadow:inset 0 2px 4px rgba(0,0,0,.4);}
+  button:disabled{opacity:.35;cursor:not-allowed;}
+  .goldbtn{background:linear-gradient(180deg,#42361c,#241d10);border-color:var(--gold-dim);color:var(--gold);
+    font-family:var(--display-font);letter-spacing:.5px;}
+  .goldbtn:hover:not(:disabled){border-color:var(--gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 12px rgba(201,162,39,.3);}
+
+  /* a carved-medallion frame for any single emoji glyph — turns a flat
+     sticker into something that reads as an object stamped into stone/wax.
+     Multi-stop radial gradient simulates a lit, domed surface (a highlight
+     catching torchlight, a mid-tone, a shadowed rim) instead of a flat fill —
+     the closest a single gradient can get to a "sculpted" material feel. */
+  .medallion{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;
+    background:radial-gradient(circle at 32% 26%, #56493a 0%, #3a322a 35%, #221c16 68%, #100d0a 100%);
+    border:2px solid var(--gold-dim);box-shadow:inset 0 2px 3px rgba(0,0,0,.6),inset 0 -2px 3px rgba(255,255,255,.08),
+      inset 4px 4px 6px rgba(255,220,150,.06),0 2px 5px rgba(0,0,0,.5);}
+  .playerPortrait{width:48px;height:48px;font-size:24px;border-color:var(--accent,var(--gold-dim));
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.6),inset 0 -1px 2px rgba(255,255,255,.06),0 0 10px color-mix(in srgb, var(--accent,var(--gold-dim)) 50%, transparent);
+    animation:idleBob 2.6s ease-in-out infinite;transition:box-shadow .2s;}
+  .playerPortrait.attacking{animation:lungeAttack .3s ease-out;}
+  .playerPortrait.hit{animation:hitShake .32s ease-out;}
+  .playerPortrait.blocking{animation:blockPulse .32s ease-out;}
+  .playerPortrait.bracing{animation:braceMove .35s ease-out;}
+  .playerPortrait.channeling{animation:channelMove .46s ease-out;}
+
+  /* ---------- shared sprite-style animations (player + enemy portraits) ---------- */
+  @keyframes idleBob{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-3px) scale(1.015);}}
+  @keyframes lungeAttack{0%{transform:translateY(0) scale(1);}30%{transform:translateY(-5px) scale(1.06);}
+    55%{transform:translateY(7px) scale(1.1);}100%{transform:translateY(0) scale(1);}}
+  @keyframes hitShake{0%{transform:translateX(0);filter:brightness(1) saturate(1);}
+    18%{transform:translateX(-7px);filter:brightness(1.9) saturate(2.2) hue-rotate(-15deg);}
+    40%{transform:translateX(6px);filter:brightness(1.5) saturate(1.6);}
+    65%{transform:translateX(-3px);filter:brightness(1.1);}100%{transform:translateX(0);filter:brightness(1) saturate(1);}}
+  @keyframes blockPulse{0%{box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 rgba(120,180,255,0);}
+    40%{box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 18px rgba(120,180,255,.8);}
+    100%{box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 rgba(120,180,255,0);}}
+  @keyframes healPulse{0%{box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 rgba(125,207,90,0);}
+    40%{box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 18px rgba(125,207,90,.85);}
+    100%{box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 rgba(125,207,90,0);}}
+  .playerPortrait.healing{animation:healPulse .34s ease-out;}
+  /* a defensive brace: weight shifts back, settles low, like raising a guard */
+  @keyframes braceMove{0%{transform:scale(1) rotate(0);}
+    30%{transform:scale(.9) rotate(-5deg) translateX(-2px);}
+    60%{transform:scale(1.06) rotate(3deg);}
+    100%{transform:scale(1) rotate(0);}}
+  /* an arcane cast: rises and glows, settles back down */
+  @keyframes channelMove{0%{transform:translateY(0) scale(1);filter:brightness(1) saturate(1);}
+    45%{transform:translateY(-7px) scale(1.1);filter:brightness(1.6) saturate(1.4);}
+    100%{transform:translateY(0) scale(1);filter:brightness(1) saturate(1);}}
+
+  /* Per-type "move" effects layered over the player portrait the instant a
+     card resolves — a sweeping blade for Attack cards, an expanding guard
+     ring for Skill cards, a spinning rune circle for Power cards. Same
+     fixed-position/anchor-to-live-rect/auto-cleanup pattern as the floating
+     damage numbers and impact particles elsewhere. */
+  .moveFX{position:fixed;pointer-events:none;z-index:9997;transform:translate(-50%,-50%);}
+  .moveFX.slash{width:100px;height:7px;border-radius:4px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),rgba(255,120,90,.9),transparent);
+    animation:slashSweep .32s ease-out forwards;}
+  @keyframes slashSweep{
+    0%{opacity:0;transform:translate(-50%,-50%) rotate(-38deg) scaleX(.2);}
+    35%{opacity:1;transform:translate(-50%,-50%) rotate(-38deg) scaleX(1.15);}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(-38deg) scaleX(1.35);}}
+  /* Rogue: two quick opposite-angle strikes instead of one long sweep —
+     reads as a dagger flurry rather than a single blade swing */
+  .moveFX.daggerSlash{width:56px;height:5px;border-radius:3px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),rgba(140,220,160,.9),transparent);
+    animation:daggerFlurry .32s ease-out forwards;}
+  @keyframes daggerFlurry{
+    0%{opacity:0;transform:translate(-70%,-65%) rotate(-32deg) scaleX(.3);}
+    24%{opacity:1;transform:translate(-70%,-65%) rotate(-32deg) scaleX(1.1);}
+    45%{opacity:.15;transform:translate(-70%,-65%) rotate(-32deg) scaleX(1.1);}
+    55%{opacity:1;transform:translate(-30%,-35%) rotate(34deg) scaleX(1.1);}
+    100%{opacity:0;transform:translate(-30%,-35%) rotate(34deg) scaleX(1.3);}}
+  /* Wizard: a bright blue energy bolt striking down — matches the card art */
+  .moveFX.boltBlue{width:11px;height:72px;border-radius:5px;
+    background:linear-gradient(180deg,transparent,#bfe0ff,#4a8fe0,transparent);
+    box-shadow:0 0 16px rgba(90,160,255,.85);animation:boltStrike .34s ease-out forwards;}
+  /* Sorcerer: the same bolt shape, void-dark with a necrotic glow instead of blue */
+  .moveFX.boltDark{width:11px;height:72px;border-radius:5px;
+    background:linear-gradient(180deg,transparent,#8a6aa8,#241636,transparent);
+    box-shadow:0 0 16px rgba(150,95,210,.8);animation:boltStrike .34s ease-out forwards;}
+  @keyframes boltStrike{
+    0%{opacity:0;transform:translate(-50%,-95%) scaleY(.35);}
+    30%{opacity:1;transform:translate(-50%,-55%) scaleY(1.1);}
+    100%{opacity:0;transform:translate(-50%,-30%) scaleY(1.3);}}
+  .moveFX.shieldRing{width:74px;height:74px;border-radius:50%;border:3px solid rgba(140,195,255,.85);
+    box-shadow:0 0 16px rgba(140,195,255,.6),inset 0 0 10px rgba(140,195,255,.3);
+    animation:shieldExpand .42s ease-out forwards;}
+  @keyframes shieldExpand{
+    0%{opacity:.9;transform:translate(-50%,-50%) scale(.5);}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.7);}}
+  .moveFX.runeCircle{width:66px;height:66px;border-radius:50%;border:2px dashed var(--power);
+    box-shadow:0 0 14px var(--power);animation:runeSpin .5s linear forwards;}
+  @keyframes runeSpin{
+    0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(.6);}
+    30%{opacity:1;}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(230deg) scale(1.35);}}
+
+  /* ---------- TITLE ---------- */
+  #titleScreen{align-items:center;justify-content:center;text-align:center;position:relative;
+    background:radial-gradient(ellipse at 50% 30%,#241f19 0%,#0f0d0c 72%);}
+  #titleScreen::before{content:'';position:absolute;inset:0;pointer-events:none;background:var(--grain);}
+  #titleScreen h1{font-family:var(--display-font);font-weight:900;font-size:54px;color:var(--gold);letter-spacing:9px;
+    text-shadow:0 0 30px rgba(201,162,39,.4),0 2px 0 #000;position:relative;z-index:1;}
+  #titleScreen h1::after{content:'';display:block;width:140px;height:1px;margin:16px auto 0;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);}
+  #titleScreen .sub{font-size:16px;margin:16px 0 36px;max-width:520px;line-height:1.7;position:relative;z-index:1;}
+  .charPicker{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1;}
+  .charCard{width:250px;background:linear-gradient(160deg,#241f1a,#191512);border:1px solid var(--line);
+    border-radius:4px;padding:20px 18px;text-align:left;transition:.18s;position:relative;overflow:hidden;
+    box-shadow:0 4px 14px rgba(0,0,0,.4);}
+  .charCard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,transparent,var(--accent,var(--gold-dim)),transparent);opacity:.85;}
+  .charCard::after{content:'';position:absolute;inset:5px;border:1px solid rgba(201,162,39,.12);border-radius:2px;
+    pointer-events:none;}
+  .charCard:hover{border-color:var(--gold-dim);transform:translateY(-4px);box-shadow:0 12px 26px rgba(0,0,0,.45);}
+  .charCard .medallion{width:40px;height:40px;font-size:19px;margin-bottom:8px;}
+  .charCard h3{font-size:19px;margin:0 0 2px;}
+  .charCard .stat{font-size:12px;color:var(--bone-dim);margin:2px 0;font-family:var(--display-font);letter-spacing:.5px;}
+  .charCard .deckPreview{margin-top:10px;font-size:12px;color:var(--bone-dim);line-height:1.6;
+    border-top:1px solid var(--line);padding-top:10px;}
+  .charCard button{width:100%;margin-top:14px;}
+
+  /* ---------- HEADER (persistent on map/combat) ---------- */
+  .hud{display:flex;align-items:center;gap:12px;padding:10px 20px;
+    background:linear-gradient(180deg,#1d1a17,#161310);
+    border-bottom:1px solid var(--line);font-size:13px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  .hud .stat{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.18);
+    border:1px solid var(--line);border-radius:3px;padding:4px 10px;}
+  .hud .actbadge{font-family:var(--display-font);color:var(--gold);border-color:var(--gold-dim);letter-spacing:1.5px;font-size:12px;}
+  .hud .hpbar{width:110px;height:12px;background:#170c0c;border-radius:2px;overflow:hidden;
+    border:1px solid #000;box-shadow:inset 0 1px 3px rgba(0,0,0,.7);}
+  .hud .hpfill{height:100%;background:linear-gradient(180deg,#c24838,#6e1f1f);transition:width .3s ease;}
+  .hud .relics{display:flex;gap:4px;font-size:14px;}
+  .hud .relics span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;
+    border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a2f17,#1a140b);
+    border:1px solid var(--gold-dim);cursor:default;box-shadow:inset 0 1px 2px rgba(0,0,0,.6);}
+  .hud .spacer{flex:1;}
+
+  /* ---------- MAP ---------- */
+  #mapScreen{flex:1;}
+  #mapWrap{flex:1;overflow-y:auto;padding:30px 0 60px;}
+  #mapTrack{display:flex;flex-direction:column-reverse;align-items:center;gap:0;position:relative;min-height:100%;}
+  .mapRow{display:flex;justify-content:center;gap:46px;position:relative;padding:20px 0;}
+  .mapNode{width:52px;height:52px;border-radius:50%;
+    background:radial-gradient(circle at 35% 28%, #332c24, #161210 78%);
+    border:2px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:21px;position:relative;z-index:2;
+    cursor:default;transition:.15s;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.4);}
+  .mapNode.avail{cursor:pointer;border-color:var(--gold);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 0 14px rgba(201,162,39,.4);
+    animation:nodePulse 2.2s ease-in-out infinite;}
+  @keyframes nodePulse{0%,100%{box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 0 10px rgba(201,162,39,.3);}
+    50%{box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 0 20px rgba(201,162,39,.6);}}
+  .mapNode.avail:hover{transform:scale(1.14);animation:none;}
+  .mapNode.done{border-color:var(--skill-dim);opacity:.5;}
+  .mapNode.locked{opacity:.22;}
+  .mapNode.current{border-color:var(--gold);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 0 16px rgba(201,162,39,.5);}
+  .mapNode.boss{width:66px;height:66px;font-size:28px;border-color:var(--attack-dim);}
+  svg.mapLines{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;}
+  .legend{display:flex;gap:16px;justify-content:center;padding:8px;font-size:11px;color:var(--bone-dim);flex-wrap:wrap;
+    font-family:var(--display-font);letter-spacing:.5px;}
+
+  /* ---------- COMBAT ---------- */
+  #combatScreen{flex:1;display:none;}
+  #combatScreen.active{display:flex;flex-direction:column;}
+  #enemyRow{display:flex;justify-content:center;gap:36px;padding:24px 20px 10px;flex-wrap:wrap;}
+  .enemy{width:150px;text-align:center;position:relative;transition:opacity .5s ease, transform .5s ease;}
+  .enemy.dead{opacity:0;pointer-events:none;transform:scale(.5) rotate(10deg) translateY(16px);filter:grayscale(1);}
+  .enemy.targetable{cursor:pointer;}
+  .enemy .portrait{width:78px;height:78px;margin:0 auto;border-radius:6px;
+    background:radial-gradient(circle at 30% 22%,#4a3f30 0%,#2e2620 40%,#150f0c 82%);
+    border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:40px;
+    box-shadow:inset 0 3px 6px rgba(0,0,0,.6),inset 3px 3px 5px rgba(255,220,150,.05),0 3px 8px rgba(0,0,0,.4);
+    transition:border-color .15s,transform .15s;animation:idleBob 3.1s ease-in-out infinite;}
+  .enemy .portrait::after{content:'';position:absolute;inset:0;}
+  .enemy.targetable:hover .portrait{border-color:var(--attack);transform:scale(1.06);
+    box-shadow:inset 0 3px 6px rgba(0,0,0,.6),0 0 14px rgba(179,64,47,.5);}
+  .enemy .portrait.attacking{animation:lungeAttack .32s ease-out;}
+  .enemy .portrait.hit{animation:hitShake .3s ease-out;}
+  .enemy .name{font-size:12px;margin-top:6px;letter-spacing:.4px;font-family:var(--display-font);}
+  .enemy .hpbar{height:10px;background:#170c0c;border:1px solid #000;border-radius:2px;overflow:hidden;margin:5px auto;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.7);position:relative;}
+  .enemy .hpfill{height:100%;background:linear-gradient(180deg,#c24838,#6e1f1f);transition:width .3s ease;}
+  .enemy .hptext{font-size:10px;color:var(--bone-dim);}
+  .enemy .statuses{font-size:9px;color:var(--bone-dim);min-height:11px;letter-spacing:.5px;}
+  .intent{margin-top:5px;font-size:12px;background:linear-gradient(180deg,#211c18,#171310);
+    border:1px solid var(--line);border-radius:3px;
+    padding:4px 8px;display:inline-flex;align-items:center;gap:4px;font-weight:600;font-family:var(--display-font);}
+  .intent.atk{color:#ff9a8a;border-color:var(--attack-dim);box-shadow:inset 0 0 8px rgba(179,64,47,.15);}
+  .intent.def{color:#9fc4e0;border-color:var(--block);box-shadow:inset 0 0 8px rgba(90,122,154,.15);}
+  .intent.deb{color:#e0b070;border-color:var(--weak);box-shadow:inset 0 0 8px rgba(138,106,48,.15);}
+  .intent.heal{color:#8adf8a;border-color:var(--skill-dim);box-shadow:inset 0 0 8px rgba(80,180,80,.2);}
+  .intentRaw{color:var(--bone-dim);font-weight:400;font-size:10px;opacity:.7;}
+  #targetPrompt{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-family:var(--display-font);
+    font-size:13px;letter-spacing:1px;color:var(--gold);background:rgba(20,16,12,.85);border:1px solid var(--gold-dim);
+    border-radius:3px;padding:6px 14px;display:none;pointer-events:none;animation:promptPulse 1.4s ease-in-out infinite;}
+  #targetPrompt.active{display:block;}
+  @keyframes promptPulse{0%,100%{opacity:.75;}50%{opacity:1;}}
+
+  #battlefield{flex:1;display:flex;align-items:center;justify-content:center;position:relative;}
+  #log{position:absolute;top:6px;left:14px;font-size:12px;font-style:italic;color:var(--bone-dim);max-width:260px;
+    max-height:70px;overflow:hidden;line-height:1.4;pointer-events:none;}
+  #log div{opacity:.85;}
+  #log div:first-child{color:var(--bone);opacity:1;}
+
+  #playerBar{display:flex;align-items:center;gap:12px;padding:10px 22px;
+    background:linear-gradient(180deg,#1d1a17,#161310);
+    border-top:1px solid var(--line);flex-shrink:0;}
+  #playerBar .pstat{font-size:13px;display:flex;flex-direction:column;align-items:center;min-width:44px;
+    background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:3px;padding:4px 8px;}
+  #playerBar .pstat .v{font-size:16px;font-weight:bold;font-family:var(--display-font);}
+  #playerBar .pstat.wardStat{border-color:#8a5ccf;box-shadow:0 0 6px rgba(138,92,207,.4);}
+  #playerBar .pstat.wardStat .v{color:#b89aeb;}
+  .pilebtn{font-size:11px;padding:5px 9px;}
+  #endTurnBtn{margin-left:auto;background:linear-gradient(180deg,#8c3323,var(--attack-dim));border-color:var(--attack);
+    font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;font-size:12px;font-family:var(--display-font);}
+  #endTurnBtn:hover{box-shadow:0 0 14px rgba(179,64,47,.5);}
+
+  #hand{display:flex;justify-content:center;gap:-10px;padding:10px 10px 18px;min-height:212px;align-items:flex-end;
+    flex-shrink:0;}
+  .card{width:132px;height:200px;background:linear-gradient(160deg,#2b241d,#18120e);border:2px solid var(--line);
+    border-radius:8px;margin:0 -16px;padding:0;position:relative;transition:.15s;flex-shrink:0;
+    display:flex;flex-direction:column;box-shadow:2px 4px 10px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.02);
+    animation:cardDrawIn .32s cubic-bezier(.2,.75,.3,1) backwards;}
+  @keyframes cardDrawIn{from{opacity:0;transform:translateY(34px) scale(.82) rotate(-3deg);}to{opacity:1;transform:translateY(0) scale(1) rotate(0);}}
+  .card::before{content:'';position:absolute;inset:3px;border:1px solid rgba(201,162,39,.1);border-radius:5px;pointer-events:none;z-index:3;}
+  .card:hover{transform:translateY(-22px);z-index:10;box-shadow:2px 10px 20px rgba(0,0,0,.65);}
+  .card.selected{transform:translateY(-30px);border-color:var(--gold);z-index:11;box-shadow:0 0 18px rgba(201,162,39,.55);}
+  .card.unplayable{filter:grayscale(.6) brightness(.55);}
+  .card .cost{position:absolute;top:-8px;left:-8px;width:24px;height:24px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#332813,#150f08);
+    border:2px solid var(--gold);color:var(--gold);display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:bold;font-family:var(--display-font);box-shadow:0 2px 4px rgba(0,0,0,.5);z-index:4;}
+
+  /* ---- the art region: a small illustrated scene per card type, not a
+     bare icon. A CSS-built emblem (blade / shield / rune circle, via
+     clip-path and gradients — no image assets) sits behind the type's
+     icon, so the "action" is legible as a shape before you even read the
+     icon or the name below it. ---- */
+  .cardArt{position:relative;width:100%;height:94px;flex-shrink:0;overflow:hidden;border-radius:6px 6px 0 0;
+    border-bottom:1px solid rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;}
+  .cardArt .artIcon{position:relative;z-index:2;font-size:26px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.75));}
+
+  /* --- Warrior attack: a straight metal blade --- */
+  .cardArt.blade{background:radial-gradient(circle at 50% 38%,#5a2418,#1c0e0a 78%);}
+  .cardArt.blade::before{content:'';position:absolute;width:14px;height:80px;left:50%;top:6px;
+    background:linear-gradient(180deg,#eaeaea,#8a8a8a 55%,#4a3018 58%,#6a4a22 100%);
+    clip-path:polygon(50% 0%,100% 20%,68% 20%,68% 78%,100% 88%,100% 100%,0% 100%,0% 88%,32% 78%,32% 20%,0% 20%);
+    transform:translateX(-50%) rotate(28deg);box-shadow:0 0 14px rgba(255,180,140,.35);}
+
+  /* --- Rogue attack: twin crossed daggers --- */
+  .cardArt.dagger{background:radial-gradient(circle at 50% 38%,#1a3324,#0c150e 78%);}
+  .cardArt.dagger::before,.cardArt.dagger::after{content:'';position:absolute;width:9px;height:58px;top:18px;
+    background:linear-gradient(180deg,#e8e8e8,#8a9a8a 50%,#3a2814 54%,#5a3e1e 100%);
+    clip-path:polygon(50% 0%,100% 24%,66% 24%,66% 100%,34% 100%,34% 24%,0% 24%);
+    box-shadow:0 0 10px rgba(140,220,160,.3);}
+  .cardArt.dagger::before{left:44%;transform:translateX(-50%) rotate(-24deg);}
+  .cardArt.dagger::after{left:56%;transform:translateX(-50%) rotate(24deg);}
+
+  /* --- Wizard attack ("Arcane Bolt" and kin): a jagged blue energy bolt --- */
+  .cardArt.boltBlue{background:radial-gradient(circle at 50% 38%,#1a2f5a,#0a0f22 78%);}
+  .cardArt.boltBlue::before{content:'';position:absolute;width:38px;height:74px;left:50%;top:10px;transform:translateX(-50%);
+    background:linear-gradient(160deg,#bfe0ff,#4a8fe0 55%,#1c4faa 100%);
+    clip-path:polygon(58% 0%,20% 46%,42% 46%,30% 100%,80% 40%,54% 40%);
+    box-shadow:0 0 18px rgba(90,160,255,.6);}
+
+  /* --- Sorcerer attack: the same jagged bolt shape, but void-black with a
+     sickly necrotic glow, so it reads as the "dark" mirror of the Wizard's --- */
+  .cardArt.boltDark{background:radial-gradient(circle at 50% 38%,#2a1a38,#0c0810 78%);}
+  .cardArt.boltDark::before{content:'';position:absolute;width:38px;height:74px;left:50%;top:10px;transform:translateX(-50%);
+    background:linear-gradient(160deg,#4a3a58,#1c1420 55%,#050308 100%);
+    clip-path:polygon(58% 0%,20% 46%,42% 46%,30% 100%,80% 40%,54% 40%);
+    box-shadow:0 0 18px rgba(140,90,200,.55);}
+
+  /* --- Paladin attack: a holy warhammer, gold-lit rather than steel —
+     visually distinct from the Warrior's blade even though both are melee --- */
+  .cardArt.holyMace{background:radial-gradient(circle at 50% 38%,#4a3a18,#1c150a 78%);}
+  .cardArt.holyMace::before{content:'';position:absolute;width:12px;height:56px;left:50%;top:22px;
+    background:linear-gradient(180deg,#8a6a30,#5a4318 100%);transform:translateX(-50%);border-radius:2px;}
+  .cardArt.holyMace::after{content:'';position:absolute;width:34px;height:34px;left:50%;top:8px;
+    transform:translateX(-50%);border-radius:8px;
+    background:radial-gradient(circle at 38% 30%,var(--gold-bright),var(--gold-dim) 60%,#5a4315);
+    box-shadow:0 0 16px rgba(230,196,84,.6);}
+
+  /* --- Skill (all classes): a raised shield --- */
+  .cardArt.shield{background:radial-gradient(circle at 50% 38%,#1c3a34,#0a1512 78%);}
+  .cardArt.shield::before{content:'';position:absolute;width:52px;height:60px;left:50%;top:16px;transform:translateX(-50%);
+    background:linear-gradient(160deg,#9fe0d0,#3f8577 55%,#1e4a40 100%);
+    clip-path:polygon(50% 0%,92% 16%,92% 55%,50% 100%,8% 55%,8% 16%);box-shadow:0 0 14px rgba(80,200,180,.3);}
+
+  /* --- Power (all classes): a glowing ritual circle --- */
+  .cardArt.rune{background:radial-gradient(circle at 50% 38%,#3f2452,#160c1f 78%);}
+  .cardArt.rune::before{content:'';position:absolute;width:54px;height:54px;left:50%;top:18px;transform:translateX(-50%);
+    border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(210,160,255,.4),transparent 70%);
+    border:2px dashed rgba(200,165,230,.75);box-shadow:0 0 16px rgba(180,120,220,.4);}
+
+  /* --- Sorcerer summons: the icon IS the picture here (skull/ghost/bone),
+     so it's sized up and given a themed backdrop rather than competing
+     with a separate CSS silhouette --- */
+  .cardArt.skull{background:radial-gradient(ellipse at 50% 70%,#3a3428,#100e0a 78%);}
+  .cardArt.skull .artIcon{font-size:42px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8)) drop-shadow(0 0 10px rgba(220,210,180,.35));}
+  .cardArt.skull::before{content:'';position:absolute;bottom:10px;width:60px;height:6px;
+    background:linear-gradient(90deg,transparent,rgba(220,210,180,.25),transparent);border-radius:3px;}
+  .cardArt.ghost{background:radial-gradient(ellipse at 50% 55%,#1c3a3a,#081414 78%);}
+  .cardArt.ghost .artIcon{font-size:42px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8)) drop-shadow(0 0 12px rgba(150,230,210,.5));
+    animation:idleBob 2.4s ease-in-out infinite;}
+  .cardArt.colossus{background:radial-gradient(ellipse at 50% 75%,#3a2e28,#12100c 78%);}
+  .cardArt.colossus .artIcon{font-size:46px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.85)) drop-shadow(0 0 12px rgba(200,140,80,.4));}
+  .cardArt.colossus::before,.cardArt.colossus::after{content:'';position:absolute;bottom:12px;width:34px;height:5px;
+    background:linear-gradient(90deg,#8a7a5a,#4a3e2a);border-radius:3px;}
+  .cardArt.colossus::before{transform:rotate(20deg) translateX(-14px);}
+  .cardArt.colossus::after{transform:rotate(-20deg) translateX(14px);}
+
+  .cardText{flex:1;display:flex;flex-direction:column;padding:7px 8px 8px;min-height:0;}
+  .card .cname{font-size:11.5px;font-weight:bold;text-align:center;line-height:1.15;
+    font-family:var(--display-font);letter-spacing:.2px;}
+  .card .ctype{font-size:8px;text-align:center;text-transform:uppercase;letter-spacing:1.8px;margin-top:2px;}
+  .card.attack{border-color:var(--attack-dim);} .card.attack .ctype{color:#e08a7a;}
+  .card.attack:hover{border-color:var(--attack);}
+  .card.skill{border-color:var(--skill-dim);} .card.skill .ctype{color:#7ad0bc;}
+  .card.skill:hover{border-color:var(--skill);}
+  .card.power{border-color:var(--power-dim);} .card.power .ctype{color:#c4a0e0;}
+  .card.power:hover{border-color:var(--power);}
+  /* Upgrade tier reads as a material change, not just a color swap: '+' cards
+     get a cool enchanted-silver glow, '++' cards a warmer, stronger, gently
+     pulsing gold glow — mirrors how real card games telegraph rarity/tier
+     with light rather than a flat border recolor. */
+  .card.tier1{ box-shadow:2px 4px 10px rgba(0,0,0,.55), 0 0 13px rgba(140,205,255,.55), inset 0 0 0 1px rgba(140,205,255,.28); }
+  .card.tier1:hover{ box-shadow:2px 10px 20px rgba(0,0,0,.65), 0 0 18px rgba(140,205,255,.7), inset 0 0 0 1px rgba(140,205,255,.35); }
+  .card.tier1::after{ content:'✦'; position:absolute; top:-9px; right:-9px; width:20px; height:20px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#31414f,#0e161c); border:1.5px solid #8ecbff; color:#8ecbff;
+    font-size:10px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,.5); z-index:4;}
+  .card.tier2{ box-shadow:2px 4px 10px rgba(0,0,0,.55), 0 0 16px rgba(255,196,64,.6), inset 0 0 0 1px rgba(255,196,64,.32);
+    animation:tier2Glow 2.4s ease-in-out infinite; }
+  .card.tier2:hover{ box-shadow:2px 10px 20px rgba(0,0,0,.65), 0 0 24px rgba(255,196,64,.85), inset 0 0 0 1px rgba(255,196,64,.5); }
+  .card.tier2::after{ content:'✦✦'; position:absolute; top:-9px; right:-9px; min-width:24px; height:20px; border-radius:10px;
+    background:radial-gradient(circle at 35% 30%,#4a3a17,#1c1409); border:1.5px solid var(--gold-bright); color:var(--gold-bright);
+    font-size:9px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,.5); padding:0 3px; z-index:4;}
+  @keyframes tier2Glow{
+    0%,100%{ box-shadow:2px 4px 10px rgba(0,0,0,.55), 0 0 14px rgba(255,196,64,.5), inset 0 0 0 1px rgba(255,196,64,.28); }
+    50%{ box-shadow:2px 4px 10px rgba(0,0,0,.55), 0 0 24px rgba(255,196,64,.85), inset 0 0 0 1px rgba(255,196,64,.5); }
+  }
+  /* selection is an active in-the-moment signal and should win over the
+     passive tier glow when both apply, rather than the two fighting for the
+     same box-shadow property */
+  .card.tier1.selected, .card.tier2.selected{ box-shadow:0 0 18px rgba(201,162,39,.55) !important; animation:none; }
+  .card .cdesc{font-size:9.5px;color:var(--bone-dim);text-align:center;margin-top:6px;line-height:1.4;flex:1;font-style:italic;}
+  /* live damage-number adjustment (Strength/Weak on you, Vulnerable on the
+     target) — not italic like the rest of the description, so a changed
+     number visually pops out of the sentence around it */
+  .cdesc .dmgBoost{color:#7dcf5a;font-weight:bold;font-style:normal;}
+  .cdesc .dmgReduced{color:#e0705c;font-weight:bold;font-style:normal;}
+
+  /* floating combat damage numbers */
+  .floatnum{position:fixed;font-family:var(--display-font);font-weight:bold;font-size:22px;color:#ff8a70;
+    text-shadow:0 2px 4px rgba(0,0,0,.7);pointer-events:none;z-index:9999;animation:floatUp .9s ease-out forwards;
+    transform:translate(-50%,0);}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.8);}
+    15%{opacity:1;transform:translate(-50%,-6px) scale(1.05);}
+    100%{opacity:0;transform:translate(-50%,-46px) scale(1);}}
+  .impactParticle{position:fixed;width:5px;height:5px;border-radius:50%;pointer-events:none;z-index:9998;
+    transform:translate(-50%,-50%);animation:particleBurst .5s ease-out forwards;
+    box-shadow:0 0 4px currentColor;}
+  @keyframes particleBurst{
+    0%{opacity:1;transform:translate(-50%,-50%) translate(0,0) scale(1);}
+    100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(.25);}
+  }
+
+  /* ---------- REWARD / REST / EVENT / SHOP ---------- */
+  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;}
+  .rewardCards{display:flex;gap:20px;margin:24px 0;flex-wrap:wrap;justify-content:center;}
+  .choiceBtns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:16px;}
+  .eventBox{max-width:560px;background:linear-gradient(160deg,#231e19,#181310);border:1px solid var(--line);
+    border-radius:5px;padding:28px;box-shadow:0 12px 32px rgba(0,0,0,.45);position:relative;}
+  .eventBox::before{content:'';position:absolute;inset:6px;border:1px solid rgba(201,162,39,.1);border-radius:3px;pointer-events:none;}
+  .shopGrid{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:20px 0;}
+  .shopItem{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .relicMedal{width:118px;background:radial-gradient(circle at 50% 28%,#3a2e17,#17120c 80%);
+    border:2px solid var(--gold-dim);border-radius:50% 50% 8px 8px / 34% 34% 8px 8px;
+    padding:16px 10px 12px;text-align:center;box-shadow:inset 0 2px 4px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.5);}
+  .relicMedal .cicon{font-size:26px;}
+  .relicMedal .cname{font-size:11.5px;font-weight:bold;margin-top:8px;color:var(--gold);font-family:var(--display-font);}
+  .relicMedal .cdesc{font-size:9.5px;color:var(--bone-dim);margin-top:6px;line-height:1.4;font-style:italic;}
+
+  /* Before/after upgrade comparison */
+  .upgradePreview{display:flex;align-items:center;justify-content:center;gap:22px;margin:22px 0;flex-wrap:wrap;}
+  .upgradeCol{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .upgradeCol .eyebrow{margin-bottom:0;}
+  .upgradeArrow{font-size:28px;color:var(--gold);text-shadow:0 0 10px rgba(201,162,39,.5);}
+  .costDelta{margin-top:10px;font-family:var(--display-font);font-size:12px;color:#8ecbff;letter-spacing:.5px;
+    background:rgba(140,195,255,.08);border:1px solid rgba(140,195,255,.35);border-radius:3px;padding:4px 10px;}
+
+  /* A treasure chest built from gradients, not an emoji — fits the same
+     carved-wood/gold-trim language as buttons and card frames elsewhere. */
+  .treasureChest{width:150px;height:130px;margin:0 auto 18px;position:relative;
+    filter:drop-shadow(0 10px 16px rgba(0,0,0,.5));}
+  .treasureChest .chestLid{position:absolute;top:0;left:4px;right:4px;height:56px;
+    background:linear-gradient(160deg,#8a5a2a,#4a2e14);border:3px solid var(--gold-dim);border-bottom:none;
+    border-radius:20px 20px 4px 4px;box-shadow:inset 0 -6px 10px rgba(0,0,0,.35),inset 0 3px 4px rgba(255,255,255,.08);}
+  .treasureChest .chestLid::before{content:'';position:absolute;top:8px;left:8px;right:8px;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(230,196,84,.6),transparent);}
+  .treasureChest .chestBody{position:absolute;top:50px;left:0;right:0;bottom:0;
+    background:linear-gradient(160deg,#6e4420,#33200f);border:3px solid var(--gold-dim);
+    border-radius:4px 4px 12px 12px;box-shadow:inset 0 6px 12px rgba(0,0,0,.4),inset 0 -3px 6px rgba(0,0,0,.3);}
+  .treasureChest .chestBody::before, .treasureChest .chestBody::after{content:'';position:absolute;
+    top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--gold-dim),#5a4315,var(--gold-dim));}
+  .treasureChest .chestBody::before{left:14px;} .treasureChest .chestBody::after{right:14px;}
+  .treasureChest .chestLock{position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+    width:30px;height:26px;border-radius:6px 6px 10px 10px;
+    background:radial-gradient(circle at 38% 30%,var(--gold-bright),var(--gold-dim) 70%,#5a4315);
+    border:2px solid #3a2410;box-shadow:0 3px 6px rgba(0,0,0,.5);}
+  .treasureChest .chestLock::after{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    width:6px;height:9px;border-radius:2px;background:#3a2410;}
+
+  /* ---------- deck modal ---------- */
+  #deckModal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:100;}
+  #deckModal.active{display:flex;}
+  #deckModalInner{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:22px;max-width:820px;
+    max-height:80vh;overflow-y:auto;}
+  #deckModalCards{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:14px;}
+
+  .rarity-common{color:var(--bone-dim);} .rarity-uncommon{color:#9fc4e0;} .rarity-rare{color:var(--gold);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TITLE / CHARACTER SELECT -->
+  <div class="screen active" id="titleScreen">
+    <h1>ASCENDANT</h1>
+    <div class="sub">Climb the Tower. Every card in your deck was chosen by you. Every enemy move is telegraphed one turn ahead — plan around it, not against it.</div>
+    <div class="charPicker" id="charPicker"></div>
+  </div>
+
+  <!-- MAP -->
+  <div class="screen" id="mapScreen">
+    <div class="hud"></div>
+    <div class="legend">
+      <span>⚔ Combat</span><span>💀 Elite</span><span>🏕 Rest</span><span>❓ Event</span><span>💰 Shop</span><span>👑 Boss</span>
+    </div>
+    <div id="mapWrap"><div id="mapTrack"></div></div>
+  </div>
+
+  <!-- COMBAT -->
+  <div class="screen" id="combatScreen">
+    <div class="hud"></div>
+    <div id="battlefield">
+      <div id="log"></div>
+      <div id="targetPrompt"></div>
+      <div id="enemyRow"></div>
+    </div>
+    <div id="playerBar"></div>
+    <div id="hand"></div>
+  </div>
+
+  <!-- GENERIC CENTER SCREEN (reward/rest/event/shop/gameover) -->
+  <div class="screen" id="centerScreen">
+    <div class="hud"></div>
+    <div class="center" id="centerContent"></div>
+  </div>
+
+</div>
+
+<div id="deckModal"><div id="deckModalInner">
+  <h3 id="deckModalTitle">Your Deck</h3>
+  <div id="deckModalCards"></div>
+  <div style="text-align:center;margin-top:16px;"><button onclick="closeDeckModal()">Close</button></div>
+</div></div>
+
+<script>
+/* =========================================================================
+   ASCENDANT — data model
+   Every card/enemy is pure data + a function. The engine (below) just
+   sequences those functions. That separation is what makes a deckbuilder
+   tractable: the combat loop never needs to know what "Cleave" does.
+   ========================================================================= */
+
+function mk(id,name,cost,type,cls,rarity,desc,target,fx,extra){
+  return Object.assign({id,name,cost,type,cls,rarity,desc,target,fx},extra||{});
+}
+
+// ---- Card effect primitives ----
+// "Buff all cards slightly" is applied HERE, once, rather than hand-editing
+// 148 individual card registrations. Every attack/block/poison card routes
+// its numbers through these functions, so one multiplier reaches all of
+// them — including every "+" upgrade, automatically, with no risk of an
+// inconsistent edit on card #113. Weak/Vulnerable are deliberately left
+// out: their "stacks" are TURN COUNTS on a 25-50% modifier, not a linear
+// amount, so a proportional bump there is a much bigger power swing than
+// a proportional bump to a damage number — not what "slightly" means.
+const CARD_BUFF = 1.15;
+function buffed(n){ return Math.ceil(n*CARD_BUFF); }
+function dmg(state, base, targetIdx, hits){
+  hits = hits||1;
+  for(let h=0;h<hits;h++) dealDamageToEnemy(state, targetIdx, buffed(base));
+}
+function dmgAll(state, base, hits){
+  hits = hits||1;
+  for(let h=0;h<hits;h++) state.enemies.forEach((e,i)=>{ if(!e.dead) dealDamageToEnemy(state,i,buffed(base)); });
+}
+function block(state, amt){ state.player.block += buffed(amt); flashAnim(playerPortraitEl(), 'blocking', 320); }
+// Every other effect type (dmg/dmgAll/block/poisonE/poisonAll) runs through
+// buffed() so the universal card buff reaches it — every healing card was
+// written as a direct hp+N statement instead and never got that treatment,
+// making heal cards quietly under-scaled relative to everything else. One
+// primitive, used everywhere healing happens, closes that gap for good.
+function heal(state, amt){
+  const totalHeal = buffed(amt) + (state.player.healAmp||0);
+  const before = state.player.hp;
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + totalHeal);
+  flashAnim(playerPortraitEl(), 'healing', 340);
+  // Overheal (Paladin only): healing that would be wasted at/near full HP
+  // becomes Block instead. Gated on a per-player flag rather than being
+  // universal, so every other class's heal cards behave exactly as before —
+  // this only ever fires for a run where the trait was actually granted.
+  if(state.player.overheal){
+    const actuallyHealed = state.player.hp - before;
+    const overflow = totalHeal - actuallyHealed;
+    if(overflow>0){
+      state.player.block += overflow;
+      flashAnim(playerPortraitEl(), 'blocking', 320);
+      log(`Overheal converts ${overflow} into Block.`);
+    }
+  }
+}
+// Ward: a shield that survives past the end of your turn, unlike Block
+// which always resets to 0. This is the Sorcerer's signature resource —
+// cards pay HP for it — so it needed its own primitive rather than reusing
+// block(), which is wiped every turn by design everywhere else in the game.
+// Paying HP for a card's effect. Every life-cost card routes through here so
+// the Sorcerer's Crimson Backlash has one place to hook: blood spent this way
+// lashes out at ALL enemies. Backlash damage is raw (like Thorns or Poison) —
+// Strength and Vulnerable don't touch it — so its numbers stay predictable.
+function payLife(state, n){
+  const before = state.player.hp;
+  state.player.hp = Math.max(1, state.player.hp - n);
+  const paid = before - state.player.hp;
+  if(paid>0 && state.player.backlash>0){
+    const amt = scaleDmg(paid * state.player.backlash);
+    state.enemies.forEach((e,i)=>{
+      if(e.dead) return;
+      const ab = Math.min(e.block||0, amt); e.block -= ab; e.hp -= (amt-ab);
+      spawnParticles(enemyPortraitEl(i), '#b0304a', 5);
+      if(e.hp<=0) killEnemy(state, e, `${e.name} is torn apart by Crimson Backlash.`);
+    });
+  }
+}
+function ward(state, amt){ state.player.ward = (state.player.ward||0) + buffed(amt); flashAnim(playerPortraitEl(), 'blocking', 320); }
+function draw(state, n){ for(let i=0;i<n;i++) drawOne(state); }
+function energy(state, n){ state.player.energy += n; }
+function strength(state, n){ state.player.strength += n; }
+function poisonAmount(state, n){ return scaleDmg(n) + scaleDmg(state.player.poisonAmp||0); }
+function poisonE(state, idx, n){ const amt=poisonAmount(state, buffed(n)); state.enemies[idx].poison = (state.enemies[idx].poison||0)+amt; }
+function poisonAll(state, n){ const amt=poisonAmount(state, buffed(n)); state.enemies.forEach((e)=>{ if(!e.dead) e.poison=(e.poison||0)+amt; }); }
+function weakE(state, idx, n){ state.enemies[idx].weak = (state.enemies[idx].weak||0)+n; }
+function vulnE(state, idx, n){ const amt=n+(state.player.vulnAmp||0); state.enemies[idx].vulnerable = (state.enemies[idx].vulnerable||0)+amt; }
+function weakAll(state, n){ state.enemies.forEach((e)=>{ if(!e.dead) e.weak=(e.weak||0)+n; }); }
+function vulnAll(state, n){ const amt=n+(state.player.vulnAmp||0); state.enemies.forEach((e)=>{ if(!e.dead) e.vulnerable=(e.vulnerable||0)+amt; }); }
+
+const CARDS_DB = {};
+function reg(c){ CARDS_DB[c.id]=c; return c.id; }
+
+// ----- WARRIOR basics -----
+reg(mk('w_strike','Strike',1,'attack','warrior','basic','Deal 6 damage.','enemy',(s,t)=>dmg(s,6,t)));
+reg(mk('w_defend','Defend',1,'skill','warrior','basic','Gain 5 Block.','none',(s)=>block(s,5)));
+reg(mk('w_bash','Bash',1,'attack','warrior','basic','Deal 8 damage. Apply 2 Vulnerable.','enemy',(s,t)=>{dmg(s,8,t);vulnE(s,t,2);}));
+// ----- WARRIOR reward pool -----
+reg(mk('w_cleave','Cleave',1,'attack','warrior','common','Deal 8 damage to ALL enemies.','all',(s)=>dmgAll(s,8)));
+reg(mk('w_ironwave','Iron Wave',1,'attack','warrior','common','Deal 5 damage. Gain 5 Block.','enemy',(s,t)=>{dmg(s,5,t);block(s,5);}));
+reg(mk('w_pommel','Pommel Strike',1,'attack','warrior','common','Deal 9 damage. Draw 1 card.','enemy',(s,t)=>{dmg(s,9,t);draw(s,1);}));
+reg(mk('w_shrug','Shrug It Off',1,'skill','warrior','common','Gain 8 Block. Draw 1 card.','none',(s)=>{block(s,8);draw(s,1);}));
+reg(mk('w_trance','Battle Trance',0,'skill','warrior','common','Draw 3 cards. Exhaust.','none',(s)=>draw(s,3),{exhaust:true}));
+reg(mk('w_heavyslam','Heavy Slam',2,'attack','warrior','uncommon','Deal 16 damage.','enemy',(s,t)=>dmg(s,16,t)));
+reg(mk('w_whirlwind','Whirlwind',1,'attack','warrior','uncommon','Deal 5 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,5,2)));
+reg(mk('w_bloodletting','Bloodletting',0,'skill','warrior','uncommon','Lose 3 HP. Gain 2 Energy.','none',(s)=>{payLife(s,3);energy(s,2);}));
+reg(mk('w_reaper','Reaper',2,'attack','warrior','rare','Deal 12 damage to ALL enemies. Heal HP equal to unblocked damage dealt.','all',(s)=>{
+  let before = s.enemies.reduce((a,e)=>a+e.hp,0);
+  s.enemies.forEach((e,i)=>{if(!e.dead){let hpBefore=e.hp+e.block; dealDamageToEnemy(s,i,12); let dealt=Math.max(0,hpBefore-(e.hp+e.block)); s.player.hp=Math.min(s.player.maxHp,s.player.hp+Math.floor(dealt/2));}});
+}));
+reg(mk('w_demonform','Demon Form',2,'power','warrior','rare','At the start of each turn, gain 2 Strength for the rest of combat.','none',(s)=>{s.player.demonForm=(s.player.demonForm||0)+2;}));
+reg(mk('w_riposte','Riposte',1,'attack','warrior','common','Deal 7 damage. Deal 11 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?11:7,t)));
+reg(mk('w_ironskin','Ironskin',1,'skill','warrior','common','Gain 6 Block. Gain 1 Strength for the rest of combat.','none',(s)=>{block(s,6);strength(s,1);}));
+reg(mk('w_earthquake','Earthquake',2,'attack','warrior','uncommon','Deal 10 damage to ALL enemies. Apply 1 Vulnerable to ALL enemies.','all',(s)=>{dmgAll(s,10);vulnAll(s,1);}));
+reg(mk('w_juggernaut','Juggernaut',2,'power','warrior','rare','At the start of each turn, gain 5 Block for the rest of combat.','none',(s)=>{s.player.powerBlock=(s.player.powerBlock||0)+5;}));
+reg(mk('w_reckless','Reckless Swing',1,'attack','warrior','uncommon','Deal 14 damage. Take 3 damage.','enemy',(s,t)=>{dmg(s,14,t);payLife(s,3);}));
+reg(mk('w_titansmight',"Titan's Might",2,'power','warrior','rare','Gain 4 Strength for the rest of combat.','none',(s)=>strength(s,4)));
+reg(mk('w_combatmedicine','Combat Medicine',1,'skill','warrior','common','Heal 5 HP. Gain 3 Block.','none',(s)=>{heal(s,5);block(s,3);}));
+reg(mk('w_onslaught','Onslaught',2,'attack','warrior','rare','Deal 8 damage, three times.','enemy',(s,t)=>dmg(s,8,t,3)));
+reg(mk('w_battleroar','Battle Roar',1,'power','warrior','common','Gain 2 Strength. Draw 1 card.','none',(s)=>{strength(s,2);draw(s,1);}));
+reg(mk('w_executioner',"Executioner's Blow",2,'attack','warrior','rare','Deal 10 damage. Deal 20 instead if the target is below 25% HP.','enemy',(s,t)=>{const e=s.enemies[t]; dmg(s,(e&&e.hp<=e.maxHp*0.25)?20:10,t);}));
+reg(mk('w_secondwind','Second Wind',0,'skill','warrior','common','Draw 1 card. Gain 1 Energy.','none',(s)=>{draw(s,1);energy(s,1);}));
+reg(mk('w_warcry','War Cry',1,'skill','warrior','uncommon','Draw 2 cards. Gain 1 Strength for the rest of combat.','none',(s)=>{draw(s,2);strength(s,1);}));
+
+// ----- ROGUE basics -----
+reg(mk('r_slice','Slice',1,'attack','rogue','basic','Deal 6 damage.','enemy',(s,t)=>dmg(s,6,t)));
+reg(mk('r_dodge','Dodge',1,'skill','rogue','basic','Gain 5 Block.','none',(s)=>block(s,5)));
+reg(mk('r_neutralize','Neutralize',1,'attack','rogue','basic','Deal 3 damage. Apply 2 Poison.','enemy',(s,t)=>{dmg(s,3,t);poisonE(s,t,2);}));
+// ----- ROGUE reward pool -----
+reg(mk('r_poisondart','Poison Dart',1,'attack','rogue','common','Apply 4 Poison.','enemy',(s,t)=>poisonE(s,t,4)));
+reg(mk('r_quickslash','Quick Slash',1,'attack','rogue','common','Deal 8 damage. Draw 1 card.','enemy',(s,t)=>{dmg(s,8,t);draw(s,1);}));
+reg(mk('r_deflect','Deflect',0,'skill','rogue','common','Gain 4 Block.','none',(s)=>block(s,4)));
+reg(mk('r_escapeplan','Escape Plan',0,'skill','rogue','common','Draw 1 card. Gain 1 Energy.','none',(s)=>{draw(s,1);energy(s,1);}));
+reg(mk('r_twinstrike','Twin Strike',1,'attack','rogue','common','Deal 5 damage, twice.','enemy',(s,t)=>dmg(s,5,t,2)));
+reg(mk('r_envenom','Envenom',1,'power','rogue','uncommon','Your attacks apply 1 Poison, for the rest of combat.','none',(s)=>{s.player.envenom=(s.player.envenom||0)+1;}));
+reg(mk('r_caltrops','Caltrops',1,'power','rogue','uncommon','Gain 4 Thorns for the rest of combat (reflect damage when hit).','none',(s)=>{s.player.thorns=(s.player.thorns||0)+4;}));
+reg(mk('r_adrenaline','Adrenaline',0,'skill','rogue','uncommon','Gain 2 Energy. Draw 2 cards. Exhaust.','none',(s)=>{energy(s,2);draw(s,2);},{exhaust:true}));
+reg(mk('r_backstab','Backstab',1,'attack','rogue','uncommon','Deal 12 damage. Exhaust.','enemy',(s,t)=>dmg(s,12,t),{exhaust:true}));
+reg(mk('r_catalyst','Catalyst',1,'skill','rogue','rare',"Double target's current Poison stacks.",'enemy',(s,t)=>{let e=s.enemies[t]; e.poison=(e.poison||0)*2;}));
+reg(mk('r_venomstorm','Venom Storm',2,'attack','rogue','rare','Apply 3 Poison to ALL enemies.','all',(s)=>poisonAll(s,3)));
+reg(mk('r_smokescreen','Smokescreen',1,'skill','rogue','common','Gain 6 Block. Apply 1 Weak to ALL enemies.','all',(s)=>{block(s,6);weakAll(s,1);}));
+reg(mk('r_nimble','Nimble Fingers',1,'skill','rogue','uncommon','Draw 2 cards. Gain 1 Energy.','none',(s)=>{draw(s,2);energy(s,1);}));
+reg(mk('r_deathmark','Death Mark',1,'skill','rogue','rare',"Double target's Weak and Vulnerable stacks.",'enemy',(s,t)=>{const e=s.enemies[t]; e.weak=(e.weak||0)*2; e.vulnerable=(e.vulnerable||0)*2;}));
+reg(mk('r_venomblade','Venomous Blade',1,'attack','rogue','common','Deal 5 damage. Apply 2 Poison.','enemy',(s,t)=>{dmg(s,5,t);poisonE(s,t,2);}));
+reg(mk('r_toxiccloud','Toxic Cloud',1,'attack','rogue','uncommon','Apply 4 Poison to ALL enemies.','all',(s)=>poisonAll(s,4)));
+reg(mk('r_masterpoisoner','Master Poisoner',2,'power','rogue','rare','Poison you apply is increased by 2, for the rest of combat.','none',(s)=>{s.player.poisonAmp=(s.player.poisonAmp||0)+2;}));
+reg(mk('r_backflip','Backflip',0,'skill','rogue','common','Gain 5 Block. Draw 1 card.','none',(s)=>{block(s,5);draw(s,1);}));
+reg(mk('r_shadowstep','Shadow Step',0,'skill','rogue','common','Gain 4 Block. Apply 1 Weak.','enemy',(s,t)=>{block(s,4);weakE(s,t,1);}));
+reg(mk('r_smokebomb','Smoke Bomb',1,'skill','rogue','rare','Gain 10 Block. Apply 3 Weak to ALL enemies. Exhaust.','all',(s)=>{block(s,10);weakAll(s,3);},{exhaust:true}));
+reg(mk('r_assassinate','Assassinate',2,'attack','rogue','rare','Deal 26 damage. Exhaust.','enemy',(s,t)=>dmg(s,26,t),{exhaust:true}));
+reg(mk('r_vitalstrike','Vital Strike',1,'attack','rogue','common','Deal 6 damage. Heal 3 HP.','enemy',(s,t)=>{dmg(s,6,t);heal(s,3);}));
+reg(mk('r_quickdraw','Quick Draw',0,'attack','rogue','common','Deal 3 damage. Draw 1 card.','enemy',(s,t)=>{dmg(s,3,t);draw(s,1);}));
+
+// ----- COLORLESS -----
+reg(mk('c_trip','Trip',1,'attack','colorless','common','Deal 4 damage. Apply 2 Vulnerable.','enemy',(s,t)=>{dmg(s,4,t);vulnE(s,t,2);}));
+reg(mk('c_instincts','Good Instincts',0,'skill','colorless','common','Gain 6 Block.','none',(s)=>block(s,6)));
+
+// ----- WIZARD basics ----- (arcane blaster: big single-target/AOE spells, tempo via extra Energy)
+reg(mk('z_bolt','Arcane Bolt',1,'attack','wizard','basic','Deal 6 damage.','enemy',(s,t)=>dmg(s,6,t)));
+reg(mk('z_ward','Ward',1,'skill','wizard','basic','Gain 5 Block.','none',(s)=>block(s,5)));
+reg(mk('z_spark','Spark',1,'attack','wizard','basic','Deal 4 damage. Gain 1 Energy.','enemy',(s,t)=>{dmg(s,4,t);energy(s,1);}));
+// ----- WIZARD reward pool -----
+reg(mk('z_firebolt','Firebolt',1,'attack','wizard','common','Deal 8 damage.','enemy',(s,t)=>dmg(s,8,t)));
+reg(mk('z_frostbolt','Frostbolt',1,'attack','wizard','common','Deal 5 damage. Apply 2 Vulnerable.','enemy',(s,t)=>{dmg(s,5,t);vulnE(s,t,2);}));
+reg(mk('z_barrier','Arcane Barrier',1,'skill','wizard','common','Gain 8 Block.','none',(s)=>block(s,8)));
+reg(mk('z_cantrip','Cantrip',0,'skill','wizard','common','Draw 2 cards.','none',(s)=>draw(s,2)));
+reg(mk('z_channel','Channel',0,'skill','wizard','common','Gain 1 Energy. Draw 1 card.','none',(s)=>{energy(s,1);draw(s,1);}));
+reg(mk('z_chainlightning','Chain Lightning',1,'attack','wizard','uncommon','Deal 6 damage to ALL enemies.','all',(s)=>dmgAll(s,6)));
+reg(mk('z_meteor','Meteor',2,'attack','wizard','uncommon','Deal 18 damage.','enemy',(s,t)=>dmg(s,18,t)));
+reg(mk('z_manaflow','Mana Flow',1,'power','wizard','uncommon','At the start of each turn, gain 1 Energy for the rest of combat.','none',(s)=>{s.player.manaFlow=(s.player.manaFlow||0)+1;}));
+reg(mk('z_iceshard','Ice Shard',1,'attack','wizard','uncommon','Deal 5 damage, twice.','enemy',(s,t)=>dmg(s,5,t,2)));
+reg(mk('z_inferno','Inferno',2,'attack','wizard','rare','Deal 14 damage to ALL enemies.','all',(s)=>dmgAll(s,14)));
+reg(mk('z_timewarp','Time Warp',2,'skill','wizard','rare','Gain 3 Energy. Draw 4 cards. Exhaust.','none',(s)=>{energy(s,3);draw(s,4);},{exhaust:true}));
+reg(mk('z_shock','Shock',0,'attack','wizard','common','Deal 3 damage. Draw 1 card.','enemy',(s,t)=>{dmg(s,3,t);draw(s,1);}));
+reg(mk('z_icewall','Ice Wall',1,'skill','wizard','uncommon','Gain 6 Block. Apply 2 Vulnerable.','enemy',(s,t)=>{block(s,6);vulnE(s,t,2);}));
+reg(mk('z_arcanedoom','Arcane Doom',2,'attack','wizard','rare','Deal 8 damage to ALL enemies. Apply 3 Weak to ALL enemies.','all',(s)=>{dmgAll(s,8);weakAll(s,3);}));
+reg(mk('z_novaburst','Nova Burst',1,'attack','wizard','uncommon','Deal 7 damage. Draw 1 card if this kills the enemy.','enemy',(s,t)=>{const e=s.enemies[t]; dmg(s,7,t); if(e&&e.dead) draw(s,1);}));
+reg(mk('z_stormcall','Storm Call',2,'attack','wizard','rare','Deal 7 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,7,2)));
+reg(mk('z_arcanesurge','Arcane Surge',1,'skill','wizard','rare','Draw 3 cards. Gain 2 Energy. Exhaust.','none',(s)=>{draw(s,3);energy(s,2);},{exhaust:true}));
+reg(mk('z_frostnova','Frost Nova',1,'attack','wizard','uncommon','Deal 6 damage to ALL enemies. Apply 2 Vulnerable to ALL enemies.','all',(s)=>{dmgAll(s,6);vulnAll(s,2);}));
+reg(mk('z_manashield','Mana Shield',1,'skill','wizard','common','Gain 7 Block. Gain 1 Energy.','none',(s)=>{block(s,7);energy(s,1);}));
+reg(mk('z_meteorstorm','Meteor Storm',2,'attack','wizard','rare','Deal 10 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,10,2)));
+reg(mk('z_sparkstorm','Spark Storm',1,'attack','wizard','common','Deal 4 damage, three times.','enemy',(s,t)=>dmg(s,4,t,3)));
+reg(mk('z_restoration','Restoration',1,'skill','wizard','common','Heal 6 HP. Draw 1 card.','none',(s)=>{heal(s,6);draw(s,1);}));
+
+// ----- SORCERER basics ----- (necromancer/summoner hybrid: poison, lifesteal, self-sacrifice)
+reg(mk('s_touch','Withering Touch',1,'attack','sorcerer','basic','Deal 6 damage. Heal 1 HP.','enemy',(s,t)=>{dmg(s,6,t);heal(s,1);}));
+reg(mk('s_bones','Bone Shield',1,'skill','sorcerer','basic','Gain 3 Block. Gain 2 Ward.','none',(s)=>{block(s,3);ward(s,2);}));
+reg(mk('s_curse','Blood Pact',1,'attack','sorcerer','basic','Lose 2 HP. Deal 9 damage.','enemy',(s,t)=>{payLife(s,2);dmg(s,9,t);}));
+// ----- SORCERER reward pool -----
+reg(mk('s_blight','Blight',1,'attack','sorcerer','common','Apply 5 Poison.','enemy',(s,t)=>poisonE(s,t,5)));
+reg(mk('s_lifetap','Life Tap',1,'attack','sorcerer','common','Deal 5 damage. Heal 3 HP.','enemy',(s,t)=>{dmg(s,5,t);heal(s,3);}));
+reg(mk('s_boneward','Bonewall',1,'skill','sorcerer','common','Gain 8 Block.','none',(s)=>block(s,8)));
+reg(mk('s_raisebones','Arcane Insight',0,'skill','sorcerer','common','Draw 2 cards.','none',(s)=>draw(s,2)));
+reg(mk('s_gravepact','Grave Pact',0,'skill','sorcerer','common','Lose 3 HP. Gain 1 Energy. Draw 1 card.','none',(s)=>{payLife(s,3);energy(s,1);draw(s,1);}));
+reg(mk('s_plague','Plague',1,'attack','sorcerer','uncommon','Apply 3 Poison to ALL enemies.','all',(s)=>poisonAll(s,3)));
+reg(mk('s_soulharvest','Soul Harvest',2,'attack','sorcerer','uncommon','Deal 14 damage. Heal HP equal to half unblocked damage dealt.','enemy',(s,t)=>{
+  const e=s.enemies[t]; if(!e||e.dead) return; const hpBefore=e.hp+e.block; dealDamageToEnemy(s,t,14);
+  const dealt=Math.max(0,hpBefore-(e.hp+e.block)); s.player.hp=Math.min(s.player.maxHp,s.player.hp+Math.floor(dealt/2));
+}));
+reg(mk('s_summonwraith','Blood Ward',1,'skill','sorcerer','uncommon','Lose 4 HP. Gain 10 Ward.','none',(s)=>{payLife(s,4);ward(s,10);}));
+reg(mk('s_shadowbind','Shadowbind',1,'skill','sorcerer','uncommon','Apply 3 Weak and 2 Vulnerable.','enemy',(s,t)=>{weakE(s,t,3);vulnE(s,t,2);}));
+reg(mk('s_deathnova','Death Nova',2,'attack','sorcerer','rare','Deal 10 damage to ALL enemies. Apply 3 Poison to ALL enemies.','all',(s)=>{dmgAll(s,10);poisonAll(s,3);}));
+reg(mk('s_undyingpact','Undying Pact',2,'power','sorcerer','rare','At the start of each turn, gain 2 Strength and heal 2 HP for the rest of combat.','none',(s)=>{s.player.demonForm=(s.player.demonForm||0)+2; s.player.undyingHeal=(s.player.undyingHeal||0)+2;}));
+reg(mk('s_reap','Reap',1,'attack','sorcerer','common','Deal 5 damage. Deal 8 total if target is Poisoned.','enemy',(s,t)=>dmg(s,(s.enemies[t]&&s.enemies[t].poison>0)?8:5,t)));
+reg(mk('s_boneshard','Bone Shard',0,'attack','sorcerer','common','Deal 3 damage. Apply 1 Poison.','enemy',(s,t)=>{dmg(s,3,t);poisonE(s,t,1);}));
+reg(mk('s_soulchain','Soul Chain',1,'skill','sorcerer','uncommon','Apply 2 Weak and 2 Poison.','enemy',(s,t)=>{weakE(s,t,2);poisonE(s,t,2);}));
+reg(mk('s_necroticburst','Necrotic Burst',2,'attack','sorcerer','rare',"Deal 6 damage to ALL enemies. Double all enemies' current Poison.",'all',(s)=>{dmgAll(s,6); s.enemies.forEach(e=>{ if(!e.dead) e.poison=(e.poison||0)*2; });}));
+reg(mk('s_wraithform','Wraithform',1,'skill','sorcerer','uncommon','Gain 7 Block. Apply 2 Weak.','enemy',(s,t)=>{block(s,7);weakE(s,t,2);}));
+reg(mk('s_soulrend','Soul Rend',2,'attack','sorcerer','rare','Deal 18 damage. Deal 26 total if target is Poisoned.','enemy',(s,t)=>dmg(s,(s.enemies[t]&&s.enemies[t].poison>0)?26:18,t)));
+reg(mk('s_gravechill','Grave Chill',1,'attack','sorcerer','common','Deal 4 damage. Apply 2 Weak.','enemy',(s,t)=>{dmg(s,4,t);weakE(s,t,2);}));
+reg(mk('s_boneprison','Bone Prison',1,'skill','sorcerer','rare','Apply 4 Weak and 4 Vulnerable. Gain 6 Block.','enemy',(s,t)=>{weakE(s,t,4);vulnE(s,t,4);block(s,6);}));
+reg(mk('s_hemorrhage','Hemorrhage',1,'attack','sorcerer','rare','Lose 8 HP. Deal 28 damage.','enemy',(s,t)=>{payLife(s,8);dmg(s,28,t);}));
+reg(mk('s_crimsonrenewal','Crimson Renewal',1,'skill','sorcerer','common','Heal 12 HP. Exhaust.','none',(s)=>heal(s,12),{exhaust:true}));
+
+// ----- PALADIN basics ----- (block + heal synergy: attacks hit harder while you're shielded)
+reg(mk('p_smite','Smite',1,'attack','paladin','basic','Deal 5 damage. Deal 8 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?8:5,t)));
+reg(mk('p_aegis','Aegis',1,'skill','paladin','basic','Gain 5 Block.','none',(s)=>block(s,5)));
+reg(mk('p_layonhands','Lay on Hands',1,'skill','paladin','basic','Heal 6 HP. Gain 3 Block.','none',(s)=>{heal(s,6);block(s,3);}));
+// ----- PALADIN reward pool -----
+reg(mk('p_shieldslam','Shield Slam',1,'attack','paladin','common','Deal 6 damage. Deal 10 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?10:6,t)));
+reg(mk('p_sanctuary','Sanctuary',1,'skill','paladin','common','Gain 8 Block.','none',(s)=>block(s,8)));
+reg(mk('p_healinglight','Healing Light',1,'skill','paladin','common','Heal 9 HP.','none',(s)=>heal(s,9)));
+reg(mk('p_holyward','Holy Ward',1,'skill','paladin','common','Gain 5 Block. Heal 5 HP.','none',(s)=>{block(s,5);heal(s,5);}));
+reg(mk('p_vow','Vow of Protection',0,'skill','paladin','common','Draw 1 card. Gain 1 Energy.','none',(s)=>{draw(s,1);energy(s,1);}));
+reg(mk('p_crusade',"Crusader's Strike",1,'attack','paladin','uncommon','Deal 8 damage. Gain 4 Block.','enemy',(s,t)=>{dmg(s,8,t);block(s,4);}));
+reg(mk('p_bulwark','Bulwark',2,'power','paladin','uncommon','At the start of each turn, gain 6 Block for the rest of combat.','none',(s)=>{s.player.powerBlock=(s.player.powerBlock||0)+6;}));
+reg(mk('p_mercy','Mercy',1,'power','paladin','uncommon','Healing you receive is increased by 5, for the rest of combat.','none',(s)=>{s.player.healAmp=(s.player.healAmp||0)+5;}));
+reg(mk('p_retribution','Retribution',2,'attack','paladin','uncommon','Deal 10 damage. Deal 18 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?18:10,t)));
+reg(mk('p_divineshield','Divine Shield',2,'skill','paladin','rare','Gain 16 Block. Heal 12 HP.','none',(s)=>{block(s,16);heal(s,12);}));
+reg(mk('p_judgment','Judgment',2,'attack','paladin','rare','Deal 14 damage to ALL enemies. Deal 22 instead if you have Block.','all',(s)=>dmgAll(s,s.player.block>0?22:14)));
+reg(mk('p_radiantaura','Radiant Aura',2,'power','paladin','rare','At the start of each turn, heal 5 HP for the rest of combat.','none',(s)=>{s.player.undyingHeal=(s.player.undyingHeal||0)+5;}));
+reg(mk('p_vengefullight','Vengeful Light',1,'attack','paladin','uncommon','Heal 5 HP, then deal damage to the target equal to the HP restored.','enemy',(s,t)=>{
+  const before=s.player.hp; heal(s,5); const restored=s.player.hp-before;
+  if(restored>0) dealDamageToEnemy(s,t,restored); // direct call — `restored` is already a final number, dmg() would buff it a second time
+}));
+reg(mk('p_finalstand','Final Stand',2,'skill','paladin','rare','Gain 20 Block. If you are below 50% HP, also heal 15 HP.','none',(s)=>{block(s,20); if(s.player.hp<=s.player.maxHp*0.5) heal(s,15);}));
+reg(mk('s_summonskeleton','Sanguine Strike',1,'attack','sorcerer','common','Lose 2 HP. Deal 9 damage. Gain 4 Block.','enemy',(s,t)=>{payLife(s,2);dmg(s,9,t);block(s,4);}));
+reg(mk('s_summonspecter','Venomous Hex',1,'attack','sorcerer','common','Deal 4 damage. Apply 3 Poison.','enemy',(s,t)=>{dmg(s,4,t);poisonE(s,t,3);}));
+reg(mk('s_legionofthedead','Arcane Echo',2,'power','sorcerer','uncommon','At the start of each turn, deal 4 damage to a random enemy, for the rest of combat.','none',(s)=>{s.player.legionDmg=(s.player.legionDmg||0)+4;}));
+reg(mk('s_bonecolossus','Blood Surge',2,'attack','sorcerer','rare','Lose 6 HP. Deal 20 damage. Gain 12 Block.','enemy',(s,t)=>{payLife(s,6);dmg(s,20,t);block(s,12);}));
+reg(mk('s_whisperofthedead','Cursed Whisper',0,'skill','sorcerer','common','Draw 1 card. Apply 1 Poison.','enemy',(s,t)=>{draw(s,1);poisonE(s,t,1);}));
+reg(mk('s_darkpact','Dark Pact',0,'skill','sorcerer','uncommon','Lose 2 HP. Draw 2 cards. Gain 1 Energy.','none',(s)=>{payLife(s,2);draw(s,2);energy(s,1);}));
+
+// ----- Explicit "+" upgrades. Same id + '_plus'. Kept as real card defs
+// (not a generic multiplier) so numbers match what Slay-the-Spire players
+// expect: attacks/blocks scale ~35-50%, utility cards gain a secondary
+// effect or lose a point of cost. upgradeCard() looks these up by id.
+reg(mk('w_strike_plus','Strike+',0,'attack','warrior','basic','Deal 9 damage.','enemy',(s,t)=>dmg(s,9,t)));
+reg(mk('w_defend_plus','Defend+',1,'skill','warrior','basic','Gain 8 Block.','none',(s)=>block(s,8)));
+reg(mk('w_bash_plus','Bash+',1,'attack','warrior','basic','Deal 10 damage. Apply 3 Vulnerable.','enemy',(s,t)=>{dmg(s,10,t);vulnE(s,t,3);}));
+reg(mk('w_cleave_plus','Cleave+',1,'attack','warrior','common','Deal 11 damage to ALL enemies.','all',(s)=>dmgAll(s,11)));
+reg(mk('w_ironwave_plus','Iron Wave+',1,'attack','warrior','common','Deal 7 damage. Gain 7 Block.','enemy',(s,t)=>{dmg(s,7,t);block(s,7);}));
+reg(mk('w_pommel_plus','Pommel Strike+',1,'attack','warrior','common','Deal 10 damage. Draw 2 cards.','enemy',(s,t)=>{dmg(s,10,t);draw(s,2);}));
+reg(mk('w_shrug_plus','Shrug It Off+',1,'skill','warrior','common','Gain 11 Block. Draw 1 card.','none',(s)=>{block(s,11);draw(s,1);}));
+reg(mk('w_trance_plus','Battle Trance+',0,'skill','warrior','common','Draw 4 cards. Exhaust.','none',(s)=>draw(s,4),{exhaust:true}));
+reg(mk('w_heavyslam_plus','Heavy Slam+',2,'attack','warrior','uncommon','Deal 20 damage.','enemy',(s,t)=>dmg(s,20,t)));
+reg(mk('w_whirlwind_plus','Whirlwind+',1,'attack','warrior','uncommon','Deal 7 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,7,2)));
+reg(mk('w_bloodletting_plus','Bloodletting+',0,'skill','warrior','uncommon','Lose 3 HP. Gain 3 Energy.','none',(s)=>{payLife(s,3);energy(s,3);}));
+reg(mk('w_reaper_plus','Reaper+',2,'attack','warrior','rare','Deal 15 damage to ALL enemies. Heal HP equal to unblocked damage dealt.','all',(s)=>{
+  s.enemies.forEach((e,i)=>{if(!e.dead){let hpBefore=e.hp+e.block; dealDamageToEnemy(s,i,15); let dealt=Math.max(0,hpBefore-(e.hp+e.block)); s.player.hp=Math.min(s.player.maxHp,s.player.hp+Math.floor(dealt/2));}});
+}));
+reg(mk('w_demonform_plus','Demon Form+',2,'power','warrior','rare','At the start of each turn, gain 3 Strength for the rest of combat.','none',(s)=>{s.player.demonForm=(s.player.demonForm||0)+3;}));
+reg(mk('w_riposte_plus','Riposte+',0,'attack','warrior','common','Deal 9 damage. Deal 14 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?14:9,t)));
+reg(mk('w_ironskin_plus','Ironskin+',1,'skill','warrior','common','Gain 9 Block. Gain 2 Strength for the rest of combat.','none',(s)=>{block(s,9);strength(s,2);}));
+reg(mk('w_earthquake_plus','Earthquake+',2,'attack','warrior','uncommon','Deal 13 damage to ALL enemies. Apply 2 Vulnerable to ALL enemies.','all',(s)=>{dmgAll(s,13);vulnAll(s,2);}));
+reg(mk('w_juggernaut_plus','Juggernaut+',1,'power','warrior','rare','At the start of each turn, gain 8 Block for the rest of combat.','none',(s)=>{s.player.powerBlock=(s.player.powerBlock||0)+8;}));
+reg(mk('w_reckless_plus','Reckless Swing+',1,'attack','warrior','uncommon','Deal 19 damage. Take 3 damage.','enemy',(s,t)=>{dmg(s,19,t);payLife(s,3);}));
+reg(mk('w_titansmight_plus',"Titan's Might+",2,'power','warrior','rare','Gain 6 Strength for the rest of combat.','none',(s)=>strength(s,6)));
+reg(mk('w_combatmedicine_plus','Combat Medicine+',1,'skill','warrior','common','Heal 8 HP. Gain 5 Block.','none',(s)=>{heal(s,8);block(s,5);}));
+reg(mk('w_onslaught_plus','Onslaught+',2,'attack','warrior','rare','Deal 11 damage, three times.','enemy',(s,t)=>dmg(s,11,t,3)));
+reg(mk('w_battleroar_plus','Battle Roar+',1,'power','warrior','common','Gain 3 Strength. Draw 1 card.','none',(s)=>{strength(s,3);draw(s,1);}));
+reg(mk('w_executioner_plus',"Executioner's Blow+",2,'attack','warrior','rare','Deal 13 damage. Deal 26 instead if the target is below 25% HP.','enemy',(s,t)=>{const e=s.enemies[t]; dmg(s,(e&&e.hp<=e.maxHp*0.25)?26:13,t);}));
+reg(mk('w_secondwind_plus','Second Wind+',0,'skill','warrior','common','Draw 2 cards. Gain 1 Energy.','none',(s)=>{draw(s,2);energy(s,1);}));
+reg(mk('w_warcry_plus','War Cry+',1,'skill','warrior','uncommon','Draw 3 cards. Gain 1 Strength for the rest of combat.','none',(s)=>{draw(s,3);strength(s,1);}));
+reg(mk('r_slice_plus','Slice+',1,'attack','rogue','basic','Deal 9 damage.','enemy',(s,t)=>dmg(s,9,t)));
+reg(mk('r_dodge_plus','Dodge+',0,'skill','rogue','basic','Gain 8 Block.','none',(s)=>block(s,8)));
+reg(mk('r_neutralize_plus','Neutralize+',1,'attack','rogue','basic','Deal 4 damage. Apply 3 Poison.','enemy',(s,t)=>{dmg(s,4,t);poisonE(s,t,3);}));
+reg(mk('r_poisondart_plus','Poison Dart+',1,'attack','rogue','common','Apply 6 Poison.','enemy',(s,t)=>poisonE(s,t,6)));
+reg(mk('r_quickslash_plus','Quick Slash+',1,'attack','rogue','common','Deal 11 damage. Draw 1 card.','enemy',(s,t)=>{dmg(s,11,t);draw(s,1);}));
+reg(mk('r_deflect_plus','Deflect+',0,'skill','rogue','common','Gain 7 Block.','none',(s)=>block(s,7)));
+reg(mk('r_escapeplan_plus','Escape Plan+',0,'skill','rogue','common','Draw 2 cards. Gain 1 Energy.','none',(s)=>{draw(s,2);energy(s,1);}));
+reg(mk('r_twinstrike_plus','Twin Strike+',1,'attack','rogue','common','Deal 7 damage, twice.','enemy',(s,t)=>dmg(s,7,t,2)));
+reg(mk('r_envenom_plus','Envenom+',1,'power','rogue','uncommon','Your attacks apply 2 Poison, for the rest of combat.','none',(s)=>{s.player.envenom=(s.player.envenom||0)+2;}));
+reg(mk('r_caltrops_plus','Caltrops+',1,'power','rogue','uncommon','Gain 6 Thorns for the rest of combat.','none',(s)=>{s.player.thorns=(s.player.thorns||0)+6;}));
+reg(mk('r_adrenaline_plus','Adrenaline+',0,'skill','rogue','uncommon','Gain 3 Energy. Draw 2 cards. Exhaust.','none',(s)=>{energy(s,3);draw(s,2);},{exhaust:true}));
+reg(mk('r_backstab_plus','Backstab+',1,'attack','rogue','uncommon','Deal 16 damage. Exhaust.','enemy',(s,t)=>dmg(s,16,t),{exhaust:true}));
+reg(mk('r_catalyst_plus','Catalyst+',0,'skill','rogue','rare',"Double target's current Poison stacks.",'enemy',(s,t)=>{let e=s.enemies[t]; e.poison=(e.poison||0)*2;}));
+reg(mk('r_venomstorm_plus','Venom Storm+',2,'attack','rogue','rare','Apply 5 Poison to ALL enemies.','all',(s)=>poisonAll(s,5)));
+reg(mk('r_smokescreen_plus','Smokescreen+',0,'skill','rogue','common','Gain 9 Block. Apply 2 Weak to ALL enemies.','all',(s)=>{block(s,9);weakAll(s,2);}));
+reg(mk('r_nimble_plus','Nimble Fingers+',0,'skill','rogue','uncommon','Draw 3 cards. Gain 1 Energy.','none',(s)=>{draw(s,3);energy(s,1);}));
+reg(mk('r_deathmark_plus','Death Mark+',0,'skill','rogue','rare',"Double target's Weak and Vulnerable stacks.",'enemy',(s,t)=>{const e=s.enemies[t]; e.weak=(e.weak||0)*2; e.vulnerable=(e.vulnerable||0)*2;}));
+reg(mk('r_venomblade_plus','Venomous Blade+',1,'attack','rogue','common','Deal 7 damage. Apply 3 Poison.','enemy',(s,t)=>{dmg(s,7,t);poisonE(s,t,3);}));
+reg(mk('r_toxiccloud_plus','Toxic Cloud+',0,'attack','rogue','uncommon','Apply 6 Poison to ALL enemies.','all',(s)=>poisonAll(s,6)));
+reg(mk('r_masterpoisoner_plus','Master Poisoner+',2,'power','rogue','rare','Poison you apply is increased by 3, for the rest of combat.','none',(s)=>{s.player.poisonAmp=(s.player.poisonAmp||0)+3;}));
+reg(mk('r_backflip_plus','Backflip+',0,'skill','rogue','common','Gain 8 Block. Draw 1 card.','none',(s)=>{block(s,8);draw(s,1);}));
+reg(mk('r_shadowstep_plus','Shadow Step+',0,'skill','rogue','common','Gain 7 Block. Apply 2 Weak.','enemy',(s,t)=>{block(s,7);weakE(s,t,2);}));
+reg(mk('r_smokebomb_plus','Smoke Bomb+',0,'skill','rogue','rare','Gain 10 Block. Apply 3 Weak to ALL enemies. Exhaust.','all',(s)=>{block(s,10);weakAll(s,3);},{exhaust:true}));
+reg(mk('r_assassinate_plus','Assassinate+',1,'attack','rogue','rare','Deal 26 damage. Exhaust.','enemy',(s,t)=>dmg(s,26,t),{exhaust:true}));
+reg(mk('r_vitalstrike_plus','Vital Strike+',1,'attack','rogue','common','Deal 9 damage. Heal 5 HP.','enemy',(s,t)=>{dmg(s,9,t);heal(s,5);}));
+reg(mk('r_quickdraw_plus','Quick Draw+',0,'attack','rogue','common','Deal 5 damage. Draw 1 card.','enemy',(s,t)=>{dmg(s,5,t);draw(s,1);}));
+reg(mk('c_trip_plus','Trip+',1,'attack','colorless','common','Deal 6 damage. Apply 3 Vulnerable.','enemy',(s,t)=>{dmg(s,6,t);vulnE(s,t,3);}));
+reg(mk('c_instincts_plus','Good Instincts+',0,'skill','colorless','common','Gain 8 Block.','none',(s)=>block(s,8)));
+
+// ----- "++" upgrades. Second tier, same convention as '+': id + another
+// '_plus' suffix. The upgrade-application code (upgradeCard/doRestUpgrade)
+// already works generically off that suffix chain, so no engine change was
+// needed to support a second tier -- just registering the cards.
+reg(mk('w_strike_plus_plus','Strike++',0,'attack','warrior','basic','Deal 13 damage.','enemy',(s,t)=>dmg(s,13,t)));
+reg(mk('w_defend_plus_plus','Defend++',0,'skill','warrior','basic','Gain 11 Block.','none',(s)=>block(s,11)));
+reg(mk('w_bash_plus_plus','Bash++',1,'attack','warrior','basic','Deal 13 damage. Apply 4 Vulnerable.','enemy',(s,t)=>{dmg(s,13,t);vulnE(s,t,4);}));
+reg(mk('w_cleave_plus_plus','Cleave++',0,'attack','warrior','common','Deal 15 damage to ALL enemies.','all',(s)=>dmgAll(s,15)));
+reg(mk('w_ironwave_plus_plus','Iron Wave++',1,'attack','warrior','common','Deal 10 damage. Gain 9 Block.','enemy',(s,t)=>{dmg(s,10,t);block(s,9);}));
+reg(mk('w_pommel_plus_plus','Pommel Strike++',1,'attack','warrior','common','Deal 13 damage. Draw 3 cards.','enemy',(s,t)=>{dmg(s,13,t);draw(s,3);}));
+reg(mk('w_shrug_plus_plus','Shrug It Off++',1,'skill','warrior','common','Gain 15 Block. Draw 2 card.','none',(s)=>{block(s,15);draw(s,2);}));
+reg(mk('w_trance_plus_plus','Battle Trance++',0,'skill','warrior','common','Draw 6 cards. Exhaust.','none',(s)=>draw(s,6),{exhaust:true}));
+reg(mk('w_heavyslam_plus_plus','Heavy Slam++',2,'attack','warrior','uncommon','Deal 27 damage.','enemy',(s,t)=>dmg(s,27,t)));
+reg(mk('w_whirlwind_plus_plus','Whirlwind++',1,'attack','warrior','uncommon','Deal 10 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,10,2)));
+reg(mk('w_demonform_plus_plus','Demon Form++',2,'power','warrior','rare','At the start of each turn, gain 5 Strength for the rest of combat.','none',(s)=>{s.player.demonForm=(s.player.demonForm||0)+5;}));
+reg(mk('w_ironskin_plus_plus','Ironskin++',0,'skill','warrior','common','Gain 12 Block. Gain 3 Strength for the rest of combat.','none',(s)=>{block(s,12);strength(s,3);}));
+reg(mk('w_earthquake_plus_plus','Earthquake++',1,'attack','warrior','uncommon','Deal 17 damage to ALL enemies. Apply 3 Vulnerable to ALL enemies.','all',(s)=>{dmgAll(s,17);vulnAll(s,3);}));
+reg(mk('w_juggernaut_plus_plus','Juggernaut++',1,'power','warrior','rare','At the start of each turn, gain 12 Block for the rest of combat.','none',(s)=>{s.player.powerBlock=(s.player.powerBlock||0)+12;}));
+reg(mk('w_titansmight_plus_plus',"Titan's Might++",2,'power','warrior','rare','Gain 9 Strength for the rest of combat.','none',(s)=>strength(s,9)));
+reg(mk('w_combatmedicine_plus_plus','Combat Medicine++',1,'skill','warrior','common','Heal 12 HP. Gain 7 Block.','none',(s)=>{heal(s,12);block(s,7);}));
+reg(mk('w_onslaught_plus_plus','Onslaught++',2,'attack','warrior','rare','Deal 15 damage, three times.','enemy',(s,t)=>dmg(s,15,t,3)));
+reg(mk('w_battleroar_plus_plus','Battle Roar++',1,'power','warrior','common','Gain 4 Strength. Draw 2 cards.','none',(s)=>{strength(s,4);draw(s,2);}));
+reg(mk('w_executioner_plus_plus',"Executioner's Blow++",1,'attack','warrior','rare','Deal 13 damage. Deal 26 instead if the target is below 25% HP.','enemy',(s,t)=>{const e=s.enemies[t]; dmg(s,(e&&e.hp<=e.maxHp*0.25)?26:13,t);}));
+reg(mk('w_secondwind_plus_plus','Second Wind++',0,'skill','warrior','common','Draw 3 cards. Gain 2 Energy.','none',(s)=>{draw(s,3);energy(s,2);}));
+reg(mk('w_warcry_plus_plus','War Cry++',0,'skill','warrior','uncommon','Draw 4 cards. Gain 2 Strength for the rest of combat.','none',(s)=>{draw(s,4);strength(s,2);}));
+reg(mk('r_slice_plus_plus','Slice++',1,'attack','rogue','basic','Deal 13 damage.','enemy',(s,t)=>dmg(s,13,t)));
+reg(mk('r_dodge_plus_plus','Dodge++',0,'skill','rogue','basic','Gain 12 Block.','none',(s)=>block(s,12)));
+reg(mk('r_neutralize_plus_plus','Neutralize++',1,'attack','rogue','basic','Deal 6 damage. Apply 4 Poison.','enemy',(s,t)=>{dmg(s,6,t);poisonE(s,t,4);}));
+reg(mk('r_poisondart_plus_plus','Poison Dart++',1,'attack','rogue','common','Apply 9 Poison.','enemy',(s,t)=>poisonE(s,t,9)));
+reg(mk('r_quickslash_plus_plus','Quick Slash++',1,'attack','rogue','common','Deal 15 damage. Draw 2 card.','enemy',(s,t)=>{dmg(s,15,t);draw(s,2);}));
+reg(mk('r_deflect_plus_plus','Deflect++',0,'skill','rogue','common','Gain 11 Block.','none',(s)=>block(s,11)));
+reg(mk('r_escapeplan_plus_plus','Escape Plan++',0,'skill','rogue','common','Draw 3 cards. Gain 2 Energy.','none',(s)=>{draw(s,3);energy(s,2);}));
+reg(mk('r_twinstrike_plus_plus','Twin Strike++',1,'attack','rogue','common','Deal 10 damage, twice.','enemy',(s,t)=>dmg(s,10,t,2)));
+reg(mk('r_envenom_plus_plus','Envenom++',0,'power','rogue','uncommon','Your attacks apply 3 Poison, for the rest of combat.','none',(s)=>{s.player.envenom=(s.player.envenom||0)+3;}));
+reg(mk('r_caltrops_plus_plus','Caltrops++',1,'power','rogue','uncommon','Gain 9 Thorns for the rest of combat.','none',(s)=>{s.player.thorns=(s.player.thorns||0)+9;}));
+reg(mk('r_adrenaline_plus_plus','Adrenaline++',0,'skill','rogue','uncommon','Gain 4 Energy. Draw 3 cards. Exhaust.','none',(s)=>{energy(s,4);draw(s,3);},{exhaust:true}));
+reg(mk('r_backstab_plus_plus','Backstab++',1,'attack','rogue','uncommon','Deal 21 damage. Exhaust.','enemy',(s,t)=>dmg(s,21,t),{exhaust:true}));
+reg(mk('r_venomstorm_plus_plus','Venom Storm++',2,'attack','rogue','rare','Apply 8 Poison to ALL enemies.','all',(s)=>poisonAll(s,8)));
+reg(mk('r_smokescreen_plus_plus','Smokescreen++',0,'skill','rogue','common','Gain 13 Block. Apply 3 Weak to ALL enemies.','all',(s)=>{block(s,13);weakAll(s,3);}));
+reg(mk('r_nimble_plus_plus','Nimble Fingers++',0,'skill','rogue','uncommon','Draw 4 cards. Gain 2 Energy.','none',(s)=>{draw(s,4);energy(s,2);}));
+reg(mk('r_venomblade_plus_plus','Venomous Blade++',1,'attack','rogue','common','Deal 10 damage. Apply 4 Poison.','enemy',(s,t)=>{dmg(s,10,t);poisonE(s,t,4);}));
+reg(mk('r_toxiccloud_plus_plus','Toxic Cloud++',0,'attack','rogue','uncommon','Apply 9 Poison to ALL enemies.','all',(s)=>poisonAll(s,9)));
+reg(mk('r_masterpoisoner_plus_plus','Master Poisoner++',2,'power','rogue','rare','Poison you apply is increased by 5, for the rest of combat.','none',(s)=>{s.player.poisonAmp=(s.player.poisonAmp||0)+5;}));
+reg(mk('r_backflip_plus_plus','Backflip++',0,'skill','rogue','common','Gain 11 Block. Draw 2 cards.','none',(s)=>{block(s,11);draw(s,2);}));
+reg(mk('r_shadowstep_plus_plus','Shadow Step++',0,'skill','rogue','common','Gain 11 Block. Apply 3 Weak.','enemy',(s,t)=>{block(s,11);weakE(s,t,3);}));
+reg(mk('r_smokebomb_plus_plus','Smoke Bomb++',0,'skill','rogue','rare','Gain 13 Block. Apply 4 Weak to ALL enemies. Exhaust.','all',(s)=>{block(s,13);weakAll(s,4);},{exhaust:true}));
+reg(mk('r_assassinate_plus_plus','Assassinate++',1,'attack','rogue','rare','Deal 32 damage. Exhaust.','enemy',(s,t)=>dmg(s,32,t),{exhaust:true}));
+reg(mk('r_vitalstrike_plus_plus','Vital Strike++',1,'attack','rogue','common','Deal 13 damage. Heal 7 HP.','enemy',(s,t)=>{dmg(s,13,t);heal(s,7);}));
+reg(mk('r_quickdraw_plus_plus','Quick Draw++',0,'attack','rogue','common','Deal 7 damage. Draw 2 card.','enemy',(s,t)=>{dmg(s,7,t);draw(s,2);}));
+reg(mk('c_trip_plus_plus','Trip++',0,'attack','colorless','common','Deal 8 damage. Apply 4 Vulnerable.','enemy',(s,t)=>{dmg(s,8,t);vulnE(s,t,4);}));
+reg(mk('c_instincts_plus_plus','Good Instincts++',0,'skill','colorless','common','Gain 11 Block.','none',(s)=>block(s,11)));
+reg(mk('z_bolt_plus_plus','Arcane Bolt++',0,'attack','wizard','basic','Deal 13 damage.','enemy',(s,t)=>dmg(s,13,t)));
+reg(mk('z_ward_plus_plus','Ward++',1,'skill','wizard','basic','Gain 12 Block.','none',(s)=>block(s,12)));
+reg(mk('z_spark_plus_plus','Spark++',1,'attack','wizard','basic','Deal 9 damage. Gain 1 Energy.','enemy',(s,t)=>{dmg(s,9,t);energy(s,1);}));
+reg(mk('z_firebolt_plus_plus','Firebolt++',0,'attack','wizard','common','Deal 15 damage.','enemy',(s,t)=>dmg(s,15,t)));
+reg(mk('z_frostbolt_plus_plus','Frostbolt++',0,'attack','wizard','common','Deal 10 damage. Apply 4 Vulnerable.','enemy',(s,t)=>{dmg(s,10,t);vulnE(s,t,4);}));
+reg(mk('z_barrier_plus_plus','Arcane Barrier++',1,'skill','wizard','common','Gain 15 Block.','none',(s)=>block(s,15)));
+reg(mk('z_cantrip_plus_plus','Cantrip++',0,'skill','wizard','common','Draw 5 cards.','none',(s)=>draw(s,5)));
+reg(mk('z_channel_plus_plus','Channel++',0,'skill','wizard','common','Gain 3 Energy. Draw 2 card.','none',(s)=>{energy(s,3);draw(s,2);}));
+reg(mk('z_chainlightning_plus_plus','Chain Lightning++',0,'attack','wizard','uncommon','Deal 13 damage to ALL enemies.','all',(s)=>dmgAll(s,13)));
+reg(mk('z_meteor_plus_plus','Meteor++',2,'attack','wizard','uncommon','Deal 31 damage.','enemy',(s,t)=>dmg(s,31,t)));
+reg(mk('z_manaflow_plus_plus','Mana Flow++',0,'power','wizard','uncommon','At the start of each turn, gain 4 Energy for the rest of combat.','none',(s)=>{s.player.manaFlow=(s.player.manaFlow||0)+4;}));
+reg(mk('z_iceshard_plus_plus','Ice Shard++',1,'attack','wizard','uncommon','Deal 10 damage, twice.','enemy',(s,t)=>dmg(s,10,t,2)));
+reg(mk('z_inferno_plus_plus','Inferno++',2,'attack','wizard','rare','Deal 24 damage to ALL enemies.','all',(s)=>dmgAll(s,24)));
+reg(mk('z_timewarp_plus_plus','Time Warp++',1,'skill','wizard','rare','Gain 4 Energy. Draw 5 cards. Exhaust.','none',(s)=>{energy(s,4);draw(s,5);},{exhaust:true}));
+reg(mk('z_shock_plus_plus','Shock++',0,'attack','wizard','common','Deal 7 damage. Draw 2 card.','enemy',(s,t)=>{dmg(s,7,t);draw(s,2);}));
+reg(mk('z_icewall_plus_plus','Ice Wall++',1,'skill','wizard','uncommon','Gain 13 Block. Apply 4 Vulnerable.','enemy',(s,t)=>{block(s,13);vulnE(s,t,4);}));
+reg(mk('z_arcanedoom_plus_plus','Arcane Doom++',2,'attack','wizard','rare','Deal 15 damage to ALL enemies. Apply 5 Weak to ALL enemies.','all',(s)=>{dmgAll(s,15);weakAll(s,5);}));
+reg(mk('z_novaburst_plus_plus','Nova Burst++',1,'attack','wizard','uncommon','Deal 13 damage. Draw 2 card if this kills the enemy.','enemy',(s,t)=>{const e=s.enemies[t]; dmg(s,13,t); if(e&&e.dead) draw(s,2);}));
+reg(mk('z_stormcall_plus_plus','Storm Call++',1,'attack','wizard','rare','Deal 13 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,13,2)));
+reg(mk('z_arcanesurge_plus_plus','Arcane Surge++',1,'skill','wizard','rare','Draw 6 cards. Gain 2 Energy. Exhaust.','none',(s)=>{draw(s,6);energy(s,2);},{exhaust:true}));
+reg(mk('z_frostnova_plus_plus','Frost Nova++',1,'attack','wizard','uncommon','Deal 13 damage to ALL enemies. Apply 4 Vulnerable to ALL enemies.','all',(s)=>{dmgAll(s,13);vulnAll(s,4);}));
+reg(mk('z_manashield_plus_plus','Mana Shield++',1,'skill','wizard','common','Gain 13 Block. Gain 2 Energy.','none',(s)=>{block(s,13);energy(s,2);}));
+reg(mk('z_meteorstorm_plus_plus','Meteor Storm++',1,'attack','wizard','rare','Deal 13 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,13,2)));
+reg(mk('z_sparkstorm_plus_plus','Spark Storm++',1,'attack','wizard','common','Deal 9 damage, three times.','enemy',(s,t)=>dmg(s,9,t,3)));
+reg(mk('z_restoration_plus_plus','Restoration++',1,'skill','wizard','common','Heal 13 HP. Draw 1 card.','none',(s)=>{heal(s,13);draw(s,1);}));
+reg(mk('s_touch_plus_plus','Withering Touch++',1,'attack','sorcerer','basic','Deal 13 damage. Heal 4 HP.','enemy',(s,t)=>{dmg(s,13,t);heal(s,4);}));
+reg(mk('s_bones_plus_plus','Bone Shield++',0,'skill','sorcerer','basic','Gain 6 Block. Gain 5 Ward.','none',(s)=>{block(s,6);ward(s,5);}));
+reg(mk('s_curse_plus_plus','Blood Pact++',1,'attack','sorcerer','basic','Lose 2 HP. Deal 18 damage.','enemy',(s,t)=>{payLife(s,2);dmg(s,18,t);}));
+reg(mk('s_blight_plus_plus','Blight++',1,'attack','sorcerer','common','Apply 12 Poison.','enemy',(s,t)=>poisonE(s,t,12)));
+reg(mk('s_boneward_plus_plus','Bonewall++',1,'skill','sorcerer','common','Gain 15 Block.','none',(s)=>block(s,15)));
+reg(mk('s_raisebones_plus_plus','Arcane Insight++',0,'skill','sorcerer','common','Draw 5 cards.','none',(s)=>draw(s,5)));
+reg(mk('s_plague_plus_plus','Plague++',0,'attack','sorcerer','uncommon','Apply 7 Poison to ALL enemies.','all',(s)=>poisonAll(s,7)));
+reg(mk('s_summonwraith_plus_plus','Blood Ward++',0,'skill','sorcerer','uncommon','Lose 4 HP. Gain 21 Ward.','none',(s)=>{payLife(s,4);ward(s,21);}));
+reg(mk('s_shadowbind_plus_plus','Shadowbind++',0,'skill','sorcerer','uncommon','Apply 5 Weak and 4 Vulnerable.','enemy',(s,t)=>{weakE(s,t,5);vulnE(s,t,4);}));
+reg(mk('s_deathnova_plus_plus','Death Nova++',1,'attack','sorcerer','rare','Deal 19 damage to ALL enemies. Apply 7 Poison to ALL enemies.','all',(s)=>{dmgAll(s,19);poisonAll(s,7);}));
+reg(mk('s_undyingpact_plus_plus','Undying Pact++',2,'power','sorcerer','rare','At the start of each turn, gain 5 Strength and heal 4 HP for the rest of combat.','none',(s)=>{s.player.demonForm=(s.player.demonForm||0)+5; s.player.undyingHeal=(s.player.undyingHeal||0)+4;}));
+reg(mk('s_boneshard_plus_plus','Bone Shard++',0,'attack','sorcerer','common','Deal 8 damage. Apply 3 Poison.','enemy',(s,t)=>{dmg(s,8,t);poisonE(s,t,3);}));
+reg(mk('s_soulchain_plus_plus','Soul Chain++',0,'skill','sorcerer','uncommon','Apply 4 Weak and 4 Poison.','enemy',(s,t)=>{weakE(s,t,4);poisonE(s,t,4);}));
+reg(mk('s_summonskeleton_plus_plus','Sanguine Strike++',0,'attack','sorcerer','common','Lose 2 HP. Deal 18 damage. Gain 8 Block.','enemy',(s,t)=>{payLife(s,2);dmg(s,18,t);block(s,8);}));
+reg(mk('s_summonspecter_plus_plus','Venomous Hex++',0,'attack','sorcerer','common','Deal 8 damage. Apply 5 Poison.','enemy',(s,t)=>{dmg(s,8,t);poisonE(s,t,5);}));
+reg(mk('s_legionofthedead_plus_plus','Arcane Echo++',1,'power','sorcerer','uncommon','At the start of each turn, deal 9 damage to a random enemy, for the rest of combat.','none',(s)=>{s.player.legionDmg=(s.player.legionDmg||0)+9;}));
+reg(mk('s_bonecolossus_plus_plus','Blood Surge++',0,'attack','sorcerer','rare','Lose 6 HP. Deal 33 damage. Gain 18 Block.','enemy',(s,t)=>{payLife(s,6);dmg(s,33,t);block(s,18);}));
+reg(mk('s_whisperofthedead_plus_plus','Cursed Whisper++',0,'skill','sorcerer','common','Draw 3 cards. Apply 2 Poison.','enemy',(s,t)=>{draw(s,3);poisonE(s,t,2);}));
+reg(mk('w_bloodletting_plus_plus','Bloodletting++',0,'skill','warrior','uncommon','Lose 3 HP. Gain 5 Energy.','none',(s)=>{payLife(s,3);energy(s,5);}));
+reg(mk('w_reaper_plus_plus','Reaper++',1,'attack','warrior','rare','Deal 20 damage to ALL enemies. Heal HP equal to unblocked damage dealt.','all',(s)=>{
+  s.enemies.forEach((e,i)=>{if(!e.dead){let hpBefore=e.hp+e.block; dealDamageToEnemy(s,i,20); let dealt=Math.max(0,hpBefore-(e.hp+e.block)); s.player.hp=Math.min(s.player.maxHp,s.player.hp+Math.floor(dealt/2));}});
+}));
+reg(mk('w_riposte_plus_plus','Riposte++',0,'attack','warrior','common','Deal 12 damage. Deal 19 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?19:12,t)));
+reg(mk('w_reckless_plus_plus','Reckless Swing++',1,'attack','warrior','uncommon','Deal 25 damage. Take 3 damage.','enemy',(s,t)=>{dmg(s,25,t);payLife(s,3);}));
+reg(mk('r_catalyst_plus_plus','Catalyst++',0,'skill','rogue','rare',"Double ALL enemies' current Poison stacks.",'all',(s)=>{s.enemies.forEach(e=>{if(!e.dead) e.poison=(e.poison||0)*2;});}));
+reg(mk('r_deathmark_plus_plus','Death Mark++',0,'skill','rogue','rare',"Double ALL enemies' Weak and Vulnerable stacks.",'all',(s)=>{s.enemies.forEach(e=>{if(!e.dead){e.weak=(e.weak||0)*2; e.vulnerable=(e.vulnerable||0)*2;}});}));
+reg(mk('s_lifetap_plus_plus','Life Tap++',1,'attack','sorcerer','common','Deal 12 damage. Heal 7 HP.','enemy',(s,t)=>{dmg(s,12,t);heal(s,7);}));
+reg(mk('s_gravepact_plus_plus','Grave Pact++',0,'skill','sorcerer','common','Lose 3 HP. Gain 2 Energy. Draw 3 cards.','none',(s)=>{payLife(s,3);energy(s,2);draw(s,3);}));
+reg(mk('s_soulharvest_plus_plus','Soul Harvest++',1,'attack','sorcerer','uncommon','Deal 24 damage. Heal HP equal to half unblocked damage dealt.','enemy',(s,t)=>{
+  const e=s.enemies[t]; if(!e||e.dead) return; const hpBefore=e.hp+e.block; dealDamageToEnemy(s,t,24);
+  const dealt=Math.max(0,hpBefore-(e.hp+e.block)); s.player.hp=Math.min(s.player.maxHp,s.player.hp+Math.floor(dealt/2));
+}));
+reg(mk('s_reap_plus_plus','Reap++',1,'attack','sorcerer','common','Deal 9 damage. Deal 15 total if target is Poisoned.','enemy',(s,t)=>dmg(s,(s.enemies[t]&&s.enemies[t].poison>0)?15:9,t)));
+reg(mk('s_necroticburst_plus_plus','Necrotic Burst++',2,'attack','sorcerer','rare',"Deal 13 damage to ALL enemies. Double all enemies' current Poison.",'all',(s)=>{dmgAll(s,13); s.enemies.forEach(e=>{ if(!e.dead) e.poison=(e.poison||0)*2; });}));
+reg(mk('s_wraithform_plus_plus','Wraithform++',1,'skill','sorcerer','uncommon','Gain 14 Block. Apply 4 Weak.','enemy',(s,t)=>{block(s,14);weakE(s,t,4);}));
+reg(mk('s_soulrend_plus_plus','Soul Rend++',1,'attack','sorcerer','rare','Deal 24 damage. Deal 34 total if target is Poisoned.','enemy',(s,t)=>dmg(s,(s.enemies[t]&&s.enemies[t].poison>0)?34:24,t)));
+reg(mk('s_gravechill_plus_plus','Grave Chill++',1,'attack','sorcerer','common','Deal 9 damage. Apply 4 Weak.','enemy',(s,t)=>{dmg(s,9,t);weakE(s,t,4);}));
+reg(mk('s_boneprison_plus_plus','Bone Prison++',0,'skill','sorcerer','rare','Apply 8 Weak and 8 Vulnerable. Gain 12 Block.','enemy',(s,t)=>{weakE(s,t,8);vulnE(s,t,8);block(s,12);}));
+reg(mk('s_hemorrhage_plus_plus','Hemorrhage++',0,'attack','sorcerer','rare','Lose 8 HP. Deal 45 damage.','enemy',(s,t)=>{payLife(s,8);dmg(s,45,t);}));
+reg(mk('s_crimsonrenewal_plus_plus','Crimson Renewal++',1,'skill','sorcerer','common','Heal 23 HP. Exhaust.','none',(s)=>heal(s,23),{exhaust:true}));
+
+reg(mk('p_smite_plus_plus','Smite++',1,'attack','paladin','basic','Deal 10 damage. Deal 15 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?15:10,t)));
+reg(mk('p_aegis_plus_plus','Aegis++',1,'skill','paladin','basic','Gain 12 Block.','none',(s)=>block(s,12)));
+reg(mk('p_layonhands_plus_plus','Lay on Hands++',1,'skill','paladin','basic','Heal 15 HP. Gain 7 Block.','none',(s)=>{heal(s,15);block(s,7);}));
+reg(mk('p_shieldslam_plus_plus','Shield Slam++',1,'attack','paladin','common','Deal 12 damage. Deal 19 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?19:12,t)));
+reg(mk('p_sanctuary_plus_plus','Sanctuary++',1,'skill','paladin','common','Gain 15 Block.','none',(s)=>block(s,15)));
+reg(mk('p_healinglight_plus_plus','Healing Light++',1,'skill','paladin','common','Heal 18 HP.','none',(s)=>heal(s,18)));
+reg(mk('p_holyward_plus_plus','Holy Ward++',1,'skill','paladin','common','Gain 12 Block. Heal 11 HP.','none',(s)=>{block(s,12);heal(s,11);}));
+reg(mk('p_vow_plus_plus','Vow of Protection++',0,'skill','paladin','common','Draw 2 cards. Gain 3 Energy.','none',(s)=>{draw(s,2);energy(s,3);}));
+reg(mk('p_crusade_plus_plus',"Crusader's Strike++",1,'attack','paladin','uncommon','Deal 15 damage. Gain 8 Block.','enemy',(s,t)=>{dmg(s,15,t);block(s,8);}));
+reg(mk('p_bulwark_plus_plus','Bulwark++',2,'power','paladin','uncommon','At the start of each turn, gain 13 Block for the rest of combat.','none',(s)=>{s.player.powerBlock=(s.player.powerBlock||0)+13;}));
+reg(mk('p_mercy_plus_plus','Mercy++',1,'power','paladin','uncommon','Healing you receive is increased by 12, for the rest of combat.','none',(s)=>{s.player.healAmp=(s.player.healAmp||0)+12;}));
+reg(mk('p_retribution_plus_plus','Retribution++',1,'attack','paladin','uncommon','Deal 18 damage. Deal 30 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?30:18,t)));
+reg(mk('p_divineshield_plus_plus','Divine Shield++',2,'skill','paladin','rare','Gain 26 Block. Heal 25 HP.','none',(s)=>{block(s,26);heal(s,25);}));
+reg(mk('p_judgment_plus_plus','Judgment++',2,'attack','paladin','rare','Deal 22 damage to ALL enemies. Deal 35 instead if you have Block.','all',(s)=>dmgAll(s,s.player.block>0?35:22)));
+reg(mk('p_radiantaura_plus_plus','Radiant Aura++',1,'power','paladin','rare','At the start of each turn, heal 11 HP for the rest of combat.','none',(s)=>{s.player.undyingHeal=(s.player.undyingHeal||0)+11;}));
+reg(mk('p_vengefullight_plus_plus','Vengeful Light++',0,'attack','paladin','uncommon','Heal 8 HP, then deal damage to the target equal to the HP restored.','enemy',(s,t)=>{
+  const before=s.player.hp; heal(s,8); const restored=s.player.hp-before;
+  if(restored>0) dealDamageToEnemy(s,t,restored);
+}));
+reg(mk('p_finalstand_plus_plus','Final Stand++',1,'skill','paladin','rare','Gain 26 Block. If you are below 50% HP, also heal 20 HP.','none',(s)=>{block(s,26); if(s.player.hp<=s.player.maxHp*0.5) heal(s,20);}));
+reg(mk('s_darkpact_plus_plus','Dark Pact++',0,'skill','sorcerer','uncommon','Lose 2 HP. Draw 4 cards. Gain 2 Energy.','none',(s)=>{payLife(s,2);draw(s,4);energy(s,2);}));
+
+
+// ----- WIZARD upgrades -----
+reg(mk('z_bolt_plus','Arcane Bolt+',0,'attack','wizard','basic','Deal 9 damage.','enemy',(s,t)=>dmg(s,9,t)));
+reg(mk('z_ward_plus','Ward+',1,'skill','wizard','basic','Gain 8 Block.','none',(s)=>block(s,8)));
+reg(mk('z_spark_plus','Spark+',1,'attack','wizard','basic','Deal 6 damage. Gain 1 Energy.','enemy',(s,t)=>{dmg(s,6,t);energy(s,1);}));
+reg(mk('z_firebolt_plus','Firebolt+',0,'attack','wizard','common','Deal 11 damage.','enemy',(s,t)=>dmg(s,11,t)));
+reg(mk('z_frostbolt_plus','Frostbolt+',0,'attack','wizard','common','Deal 7 damage. Apply 3 Vulnerable.','enemy',(s,t)=>{dmg(s,7,t);vulnE(s,t,3);}));
+reg(mk('z_barrier_plus','Arcane Barrier+',1,'skill','wizard','common','Gain 11 Block.','none',(s)=>block(s,11)));
+reg(mk('z_cantrip_plus','Cantrip+',0,'skill','wizard','common','Draw 3 cards.','none',(s)=>draw(s,3)));
+reg(mk('z_channel_plus','Channel+',0,'skill','wizard','common','Gain 2 Energy. Draw 1 card.','none',(s)=>{energy(s,2);draw(s,1);}));
+reg(mk('z_chainlightning_plus','Chain Lightning+',0,'attack','wizard','uncommon','Deal 9 damage to ALL enemies.','all',(s)=>dmgAll(s,9)));
+reg(mk('z_meteor_plus','Meteor+',2,'attack','wizard','uncommon','Deal 23 damage.','enemy',(s,t)=>dmg(s,23,t)));
+reg(mk('z_manaflow_plus','Mana Flow+',0,'power','wizard','uncommon','At the start of each turn, gain 2 Energy for the rest of combat.','none',(s)=>{s.player.manaFlow=(s.player.manaFlow||0)+2;}));
+reg(mk('z_iceshard_plus','Ice Shard+',1,'attack','wizard','uncommon','Deal 7 damage, twice.','enemy',(s,t)=>dmg(s,7,t,2)));
+reg(mk('z_inferno_plus','Inferno+',2,'attack','wizard','rare','Deal 18 damage to ALL enemies.','all',(s)=>dmgAll(s,18)));
+reg(mk('z_timewarp_plus','Time Warp+',2,'skill','wizard','rare','Gain 4 Energy. Draw 4 cards. Exhaust.','none',(s)=>{energy(s,4);draw(s,4);},{exhaust:true}));
+reg(mk('z_shock_plus','Shock+',0,'attack','wizard','common','Deal 5 damage. Draw 1 card.','enemy',(s,t)=>{dmg(s,5,t);draw(s,1);}));
+reg(mk('z_icewall_plus','Ice Wall+',1,'skill','wizard','uncommon','Gain 9 Block. Apply 3 Vulnerable.','enemy',(s,t)=>{block(s,9);vulnE(s,t,3);}));
+reg(mk('z_arcanedoom_plus','Arcane Doom+',2,'attack','wizard','rare','Deal 11 damage to ALL enemies. Apply 4 Weak to ALL enemies.','all',(s)=>{dmgAll(s,11);weakAll(s,4);}));
+reg(mk('z_novaburst_plus','Nova Burst+',1,'attack','wizard','uncommon','Deal 10 damage. Draw 1 card if this kills the enemy.','enemy',(s,t)=>{const e=s.enemies[t]; dmg(s,10,t); if(e&&e.dead) draw(s,1);}));
+reg(mk('z_stormcall_plus','Storm Call+',2,'attack','wizard','rare','Deal 10 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,10,2)));
+reg(mk('z_arcanesurge_plus','Arcane Surge+',1,'skill','wizard','rare','Draw 4 cards. Gain 2 Energy. Exhaust.','none',(s)=>{draw(s,4);energy(s,2);},{exhaust:true}));
+reg(mk('z_frostnova_plus','Frost Nova+',1,'attack','wizard','uncommon','Deal 9 damage to ALL enemies. Apply 3 Vulnerable to ALL enemies.','all',(s)=>{dmgAll(s,9);vulnAll(s,3);}));
+reg(mk('z_manashield_plus','Mana Shield+',1,'skill','wizard','common','Gain 10 Block. Gain 1 Energy.','none',(s)=>{block(s,10);energy(s,1);}));
+reg(mk('z_meteorstorm_plus','Meteor Storm+',2,'attack','wizard','rare','Deal 13 damage to ALL enemies, twice.','all',(s)=>dmgAll(s,13,2)));
+reg(mk('z_sparkstorm_plus','Spark Storm+',1,'attack','wizard','common','Deal 6 damage, three times.','enemy',(s,t)=>dmg(s,6,t,3)));
+reg(mk('z_restoration_plus','Restoration+',1,'skill','wizard','common','Heal 9 HP. Draw 1 card.','none',(s)=>{heal(s,9);draw(s,1);}));
+
+// ----- SORCERER upgrades -----
+reg(mk('s_touch_plus','Withering Touch+',1,'attack','sorcerer','basic','Deal 9 damage. Heal 2 HP.','enemy',(s,t)=>{dmg(s,9,t);heal(s,2);}));
+reg(mk('s_bones_plus','Bone Shield+',1,'skill','sorcerer','basic','Gain 5 Block. Gain 3 Ward.','none',(s)=>{block(s,5);ward(s,3);}));
+reg(mk('s_curse_plus','Blood Pact+',1,'attack','sorcerer','basic','Lose 2 HP. Deal 13 damage.','enemy',(s,t)=>{payLife(s,2);dmg(s,13,t);}));
+reg(mk('s_blight_plus','Blight+',1,'attack','sorcerer','common','Apply 8 Poison.','enemy',(s,t)=>poisonE(s,t,8)));
+reg(mk('s_lifetap_plus','Life Tap+',1,'attack','sorcerer','common','Deal 8 damage. Heal 5 HP.','enemy',(s,t)=>{dmg(s,8,t);heal(s,5);}));
+reg(mk('s_boneward_plus','Bonewall+',1,'skill','sorcerer','common','Gain 11 Block.','none',(s)=>block(s,11)));
+reg(mk('s_raisebones_plus','Arcane Insight+',0,'skill','sorcerer','common','Draw 3 cards.','none',(s)=>draw(s,3)));
+reg(mk('s_gravepact_plus','Grave Pact+',0,'skill','sorcerer','common','Lose 3 HP. Gain 1 Energy. Draw 2 cards.','none',(s)=>{payLife(s,3);energy(s,1);draw(s,2);}));
+reg(mk('s_plague_plus','Plague+',1,'attack','sorcerer','uncommon','Apply 5 Poison to ALL enemies.','all',(s)=>poisonAll(s,5)));
+reg(mk('s_soulharvest_plus','Soul Harvest+',2,'attack','sorcerer','uncommon','Deal 18 damage. Heal HP equal to half unblocked damage dealt.','enemy',(s,t)=>{
+  const e=s.enemies[t]; if(!e||e.dead) return; const hpBefore=e.hp+e.block; dealDamageToEnemy(s,t,18);
+  const dealt=Math.max(0,hpBefore-(e.hp+e.block)); s.player.hp=Math.min(s.player.maxHp,s.player.hp+Math.floor(dealt/2));
+}));
+reg(mk('s_summonwraith_plus','Blood Ward+',1,'skill','sorcerer','uncommon','Lose 4 HP. Gain 15 Ward.','none',(s)=>{payLife(s,4);ward(s,15);}));
+reg(mk('s_shadowbind_plus','Shadowbind+',1,'skill','sorcerer','uncommon','Apply 4 Weak and 3 Vulnerable.','enemy',(s,t)=>{weakE(s,t,4);vulnE(s,t,3);}));
+reg(mk('s_deathnova_plus','Death Nova+',2,'attack','sorcerer','rare','Deal 14 damage to ALL enemies. Apply 5 Poison to ALL enemies.','all',(s)=>{dmgAll(s,14);poisonAll(s,5);}));
+reg(mk('s_undyingpact_plus','Undying Pact+',2,'power','sorcerer','rare','At the start of each turn, gain 3 Strength and heal 3 HP for the rest of combat.','none',(s)=>{s.player.demonForm=(s.player.demonForm||0)+3; s.player.undyingHeal=(s.player.undyingHeal||0)+3;}));
+reg(mk('s_reap_plus','Reap+',1,'attack','sorcerer','common','Deal 7 damage. Deal 11 total if target is Poisoned.','enemy',(s,t)=>dmg(s,(s.enemies[t]&&s.enemies[t].poison>0)?11:7,t)));
+reg(mk('s_boneshard_plus','Bone Shard+',0,'attack','sorcerer','common','Deal 5 damage. Apply 2 Poison.','enemy',(s,t)=>{dmg(s,5,t);poisonE(s,t,2);}));
+reg(mk('s_soulchain_plus','Soul Chain+',1,'skill','sorcerer','uncommon','Apply 3 Weak and 3 Poison.','enemy',(s,t)=>{weakE(s,t,3);poisonE(s,t,3);}));
+reg(mk('s_necroticburst_plus','Necrotic Burst+',2,'attack','sorcerer','rare',"Deal 9 damage to ALL enemies. Double all enemies' current Poison.",'all',(s)=>{dmgAll(s,9); s.enemies.forEach(e=>{ if(!e.dead) e.poison=(e.poison||0)*2; });}));
+reg(mk('s_wraithform_plus','Wraithform+',1,'skill','sorcerer','uncommon','Gain 10 Block. Apply 3 Weak.','enemy',(s,t)=>{block(s,10);weakE(s,t,3);}));
+reg(mk('s_soulrend_plus','Soul Rend+',2,'attack','sorcerer','rare','Deal 24 damage. Deal 34 total if target is Poisoned.','enemy',(s,t)=>dmg(s,(s.enemies[t]&&s.enemies[t].poison>0)?34:24,t)));
+reg(mk('s_gravechill_plus','Grave Chill+',1,'attack','sorcerer','common','Deal 6 damage. Apply 3 Weak.','enemy',(s,t)=>{dmg(s,6,t);weakE(s,t,3);}));
+reg(mk('s_boneprison_plus','Bone Prison+',1,'skill','sorcerer','rare','Apply 6 Weak and 6 Vulnerable. Gain 9 Block.','enemy',(s,t)=>{weakE(s,t,6);vulnE(s,t,6);block(s,9);}));
+reg(mk('s_hemorrhage_plus','Hemorrhage+',1,'attack','sorcerer','rare','Lose 8 HP. Deal 36 damage.','enemy',(s,t)=>{payLife(s,8);dmg(s,36,t);}));
+reg(mk('s_crimsonrenewal_plus','Crimson Renewal+',1,'skill','sorcerer','common','Heal 17 HP. Exhaust.','none',(s)=>heal(s,17),{exhaust:true}));
+
+reg(mk('p_smite_plus','Smite+',1,'attack','paladin','basic','Deal 7 damage. Deal 11 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?11:7,t)));
+reg(mk('p_aegis_plus','Aegis+',1,'skill','paladin','basic','Gain 8 Block.','none',(s)=>block(s,8)));
+reg(mk('p_layonhands_plus','Lay on Hands+',1,'skill','paladin','basic','Heal 10 HP. Gain 5 Block.','none',(s)=>{heal(s,10);block(s,5);}));
+reg(mk('p_shieldslam_plus','Shield Slam+',1,'attack','paladin','common','Deal 9 damage. Deal 14 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?14:9,t)));
+reg(mk('p_sanctuary_plus','Sanctuary+',1,'skill','paladin','common','Gain 11 Block.','none',(s)=>block(s,11)));
+reg(mk('p_healinglight_plus','Healing Light+',1,'skill','paladin','common','Heal 13 HP.','none',(s)=>heal(s,13)));
+reg(mk('p_holyward_plus','Holy Ward+',1,'skill','paladin','common','Gain 8 Block. Heal 8 HP.','none',(s)=>{block(s,8);heal(s,8);}));
+reg(mk('p_vow_plus','Vow of Protection+',0,'skill','paladin','common','Draw 2 cards. Gain 1 Energy.','none',(s)=>{draw(s,2);energy(s,1);}));
+reg(mk('p_crusade_plus',"Crusader's Strike+",1,'attack','paladin','uncommon','Deal 11 damage. Gain 6 Block.','enemy',(s,t)=>{dmg(s,11,t);block(s,6);}));
+reg(mk('p_bulwark_plus','Bulwark+',2,'power','paladin','uncommon','At the start of each turn, gain 9 Block for the rest of combat.','none',(s)=>{s.player.powerBlock=(s.player.powerBlock||0)+9;}));
+reg(mk('p_mercy_plus','Mercy+',1,'power','paladin','uncommon','Healing you receive is increased by 8, for the rest of combat.','none',(s)=>{s.player.healAmp=(s.player.healAmp||0)+8;}));
+reg(mk('p_retribution_plus','Retribution+',2,'attack','paladin','uncommon','Deal 14 damage. Deal 24 instead if you have Block.','enemy',(s,t)=>dmg(s,s.player.block>0?24:14,t)));
+reg(mk('p_divineshield_plus','Divine Shield+',2,'skill','paladin','rare','Gain 21 Block. Heal 18 HP.','none',(s)=>{block(s,21);heal(s,18);}));
+reg(mk('p_judgment_plus','Judgment+',2,'attack','paladin','rare','Deal 18 damage to ALL enemies. Deal 28 instead if you have Block.','all',(s)=>dmgAll(s,s.player.block>0?28:18)));
+reg(mk('p_radiantaura_plus','Radiant Aura+',2,'power','paladin','rare','At the start of each turn, heal 8 HP for the rest of combat.','none',(s)=>{s.player.undyingHeal=(s.player.undyingHeal||0)+8;}));
+reg(mk('p_vengefullight_plus','Vengeful Light+',1,'attack','paladin','uncommon','Heal 8 HP, then deal damage to the target equal to the HP restored.','enemy',(s,t)=>{
+  const before=s.player.hp; heal(s,8); const restored=s.player.hp-before;
+  if(restored>0) dealDamageToEnemy(s,t,restored);
+}));
+reg(mk('p_finalstand_plus','Final Stand+',2,'skill','paladin','rare','Gain 26 Block. If you are below 50% HP, also heal 20 HP.','none',(s)=>{block(s,26); if(s.player.hp<=s.player.maxHp*0.5) heal(s,20);}));
+reg(mk('s_summonskeleton_plus','Sanguine Strike+',1,'attack','sorcerer','common','Lose 2 HP. Deal 13 damage. Gain 6 Block.','enemy',(s,t)=>{payLife(s,2);dmg(s,13,t);block(s,6);}));
+reg(mk('s_summonspecter_plus','Venomous Hex+',1,'attack','sorcerer','common','Deal 6 damage. Apply 4 Poison.','enemy',(s,t)=>{dmg(s,6,t);poisonE(s,t,4);}));
+reg(mk('s_legionofthedead_plus','Arcane Echo+',2,'power','sorcerer','uncommon','At the start of each turn, deal 6 damage to a random enemy, for the rest of combat.','none',(s)=>{s.player.legionDmg=(s.player.legionDmg||0)+6;}));
+reg(mk('s_bonecolossus_plus','Blood Surge+',1,'attack','sorcerer','rare','Lose 6 HP. Deal 26 damage. Gain 15 Block.','enemy',(s,t)=>{payLife(s,6);dmg(s,26,t);block(s,15);}));
+reg(mk('s_whisperofthedead_plus','Cursed Whisper+',0,'skill','sorcerer','common','Draw 2 cards. Apply 1 Poison.','enemy',(s,t)=>{draw(s,2);poisonE(s,t,1);}));
+reg(mk('s_darkpact_plus','Dark Pact+',0,'skill','sorcerer','uncommon','Lose 2 HP. Draw 3 cards. Gain 1 Energy.','none',(s)=>{payLife(s,2);draw(s,3);energy(s,1);}));
+
+const ICONS = {attack:'⚔️',skill:'🛡️',power:'✨'};
+// One shared card-face renderer instead of the same template duplicated at
+// every one of the 7 places a card gets drawn (hand, reward, rest-upgrade
+// list, upgrade preview, event removal, shop, deck modal) — so the layout
+// only has to be right in one place, and every screen stays visually
+// identical automatically. The art region's content is driven by card.type
+// alone (CSS below paints the actual "scene" per type); this just wires
+// the type in as a class.
+// Which illustrated variant a card's art box gets. An explicit card.art
+// (set on specific registrations, like the Sorcerer's summon cards) always
+// wins; otherwise it falls back to a class+type default — so "every Rogue
+// attack looks like a dagger" doesn't require tagging all 20-odd Rogue
+// attack cards individually, just the handful that need something more
+// specific than their class's default weapon.
+function cardArtVariant(card){
+  if(card.art) return card.art;
+  if(card.type==='attack'){
+    if(card.cls==='rogue') return 'dagger';
+    if(card.cls==='wizard') return 'boltBlue';
+    if(card.cls==='sorcerer') return 'boltDark';
+    if(card.cls==='paladin') return 'holyMace';
+    return 'blade'; // warrior + colorless
+  }
+  if(card.type==='skill') return 'shield';
+  return 'rune'; // power
+}
+// Reads the SAME computeDamage() the game uses to actually resolve a hit,
+// applied to every "N damage" number in a card's description text — so a
+// hand card shows what it will really do right now, not its printed base
+// value. Only meaningful mid-combat (needs a live COMBAT.player and a
+// target to check Vulnerable against), so screens without a fight in
+// progress — the shop, rewards, deck viewer — keep showing the plain base
+// text via cardInnerHTML's default.
+// Card text always shows the number the card will really do. Outside a fight
+// (rewards, shop, deck, upgrade preview) that's the neutral value after the
+// card buff and the global damage scale. In your hand it's the live value
+// for your current Strength/Weak/Vulnerable, highlighted when it differs
+// from neutral.
+function staticDesc(card){
+  return card.desc
+    .replace(/Deal (\d+)/g, (m,n)=>`Deal ${scaleDmg(buffed(+n))}`)
+    .replace(/deal (\d+) damage/g, (m,n)=>`deal ${scaleDmg(+n)} damage`)
+    .replace(/Apply (\d+) Poison/g, (m,n)=>`Apply ${scaleDmg(buffed(+n))} Poison`)
+    .replace(/(\d+) Thorns/g, (m,n)=>`${scaleDmg(+n)} Thorns`)
+    .replace(/Poison you apply is increased by (\d+)/g, (m,n)=>`Poison you apply is increased by ${scaleDmg(+n)}`)
+    .replace(/Heal (\d+) HP/g, (m,n)=>`Heal ${buffed(+n)} HP`);
+}
+function adjustedDesc(card){
+  if(!COMBAT) return staticDesc(card);
+  const aliveIdx = COMBAT.enemies.reduce((a,e,i)=>{ if(!e.dead) a.push(i); return a; },[]);
+  // Single enemy: use its real Vulnerable. Multiple enemies and no target
+  // chosen yet: preview against the first one rather than guessing which
+  // you'll click — AOE cards never get a Vulnerable bump here since it
+  // varies per-target and one number can't represent that honestly.
+  const previewTarget = (card.target==='enemy' && aliveIdx.length>=1) ? COMBAT.enemies[aliveIdx[0]] : {vulnerable:0};
+  const mark = (neutral, adjusted) => adjusted===neutral ? `${adjusted}`
+    : `<span class="${adjusted>neutral?'dmgBoost':'dmgReduced'}">${adjusted}</span>`;
+  // buffed() first, THEN computeDamage — the same order dmg() uses. Neutral
+  // is what the card does with no Strength/Weak/Vulnerable, so the highlight
+  // only lights up for your current combat state.
+  let desc = card.desc.replace(/Deal (\d+)/g, (m,n)=>{
+    const raw = buffed(+n);
+    return `Deal ${mark(scaleDmg(raw), computeDamage(raw, true, COMBAT.player, previewTarget))}`;
+  });
+  desc = desc.replace(/deal (\d+) damage/g, (m,n)=>`deal ${mark(scaleDmg(+n), computeDamage(+n, true, COMBAT.player, {vulnerable:0}))} damage`);
+  desc = desc.replace(/Apply (\d+) Poison/g, (m,n)=>{
+    const raw = buffed(+n);
+    return `Apply ${mark(scaleDmg(raw), poisonAmount(COMBAT, raw))} Poison`;
+  });
+  desc = desc.replace(/(\d+) Thorns/g, (m,n)=>`${scaleDmg(+n)} Thorns`);
+  desc = desc.replace(/Poison you apply is increased by (\d+)/g, (m,n)=>`Poison you apply is increased by ${scaleDmg(+n)}`);
+  desc = desc.replace(/Heal (\d+) HP/g, (m,n)=>`Heal ${buffed(+n)} HP`);
+  return desc;
+}
+function cardInnerHTML(card, cid, opts){
+  opts = opts || {};
+  const typeLine = opts.showRarity
+    ? `<div class="ctype rarity-${card.rarity}">${card.rarity}</div>`
+    : `<div class="ctype">${card.type}</div>`;
+  const variant = cardArtVariant(card);
+  const icon = card.icon || ICONS[card.type];
+  const desc = opts.live ? adjustedDesc(card) : staticDesc(card);
+  return `<div class="cost">${card.cost}</div>
+    <div class="cardArt ${variant}"><div class="artIcon">${icon}</div></div>
+    <div class="cardText">
+      <div class="cname">${card.name}${opts.nameSuffix||''}</div>
+      ${typeLine}
+      <div class="cdesc">${desc}</div>
+    </div>`;
+}
+// Upgrade tier lives entirely in the id suffix ('_plus', '_plus_plus'), so
+// reading it back out for styling is just a suffix check — no separate
+// "tier" field to keep in sync with the id.
+function tierClass(cid){
+  if(cid.endsWith('_plus_plus')) return ' tier2';
+  if(cid.endsWith('_plus')) return ' tier1';
+  return '';
+}
+
+// =========================================================================
+// ENEMIES — the pattern array IS the "visible in advance" mechanic.
+// state.intentIdx just walks this array; we render pattern[intentIdx]
+// *before* the player acts, then execute it and advance the index.
+// =========================================================================
+function E(id,name,emoji,hpLo,hpHi,pattern,tags){ return {id,name,emoji,hpLo,hpHi,pattern,tags:tags||{}}; }
+const ENEMY_DB = {
+  rat:      E('rat','Cave Rat','🐀',20,24,[{t:'atk',v:10},{t:'atk',v:10},{t:'def',v:8}]),
+  fungus:   E('fungus','Fungal Growth','🍄',27,32,[{t:'def',v:12},{t:'atk',v:15},{t:'atk',v:15}]),
+  bandit:   E('bandit','Bandit',' 🗡️',17,22,[{t:'atk',v:12},{t:'def',v:7}]),
+  acolyte:  E('acolyte','Acolyte','🕯️',22,27,[{t:'deb',v:2,kind:'weak'},{t:'atk',v:11},{t:'atk',v:11}]),
+  sentry:   E('sentry','Sentry','🗿',29,34,[{t:'deb',v:2,kind:'vuln'},{t:'atk',v:14},{t:'atk',v:14}]),
+  wraith:   E('wraith','Wraith','👻',32,37,[{t:'atk',v:17},{t:'deb',v:2,kind:'weak'},{t:'atk',v:17}]),
+  voidling: E('voidling','Voidling','🌑',37,41,[{t:'atk',v:12},{t:'atk',v:12},{t:'deb',v:2,kind:'vuln'},{t:'atk',v:22}]),
+  rothound: E('rothound','Rot Hound','🐺',20,24,[{t:'atk',v:10},{t:'atk',v:10},{t:'atk',v:14}]),
+  bogwitch: E('bogwitch','Bog Witch','🧪',24,29,[{t:'deb',v:4,kind:'poison'},{t:'atk',v:8},{t:'deb',v:3,kind:'poison'},{t:'atk',v:11}]),
+  bloodmoth: E('bloodmoth','Blood Moth','🦋',27,32,[{t:'atk',v:11},{t:'heal',v:10},{t:'atk',v:11},{t:'deb',v:2,kind:'weak'}]),
+  ironsentinel: E('ironsentinel','Iron Sentinel','🔰',39,46,[{t:'def',v:22},{t:'atk',v:12},{t:'def',v:22},{t:'atk',v:21}]),
+  ogre:     E('ogre','Ogre','👹',56,63,[{t:'atk',v:19},{t:'atk',v:19},{t:'def',v:21},{t:'atk',v:30}],{elite:true}),
+  armor:    E('armor','Possessed Armor','🛡️',49,56,[{t:'def',v:17},{t:'atk',v:17},{t:'atk',v:17},{t:'deb',v:2,kind:'weak'}],{elite:true}),
+  stoneguardian: E('stoneguardian','Stone Guardian','🪨',67,76,[{t:'def',v:28},{t:'atk',v:22},{t:'atk',v:22},{t:'deb',v:3,kind:'vuln'},{t:'atk',v:33}],{elite:true}),
+  spikedcarapace: E('spikedcarapace','Spiked Carapace','🪲',59,68,[{t:'def',v:19},{t:'atk',v:17},{t:'atk',v:17},{t:'def',v:19}],{elite:true,thorns:8}),
+  warden:   E('warden','The Warden','👑',116,128,[{t:'atk',v:21},{t:'atk',v:21},{t:'def',v:28},{t:'deb',v:3,kind:'vuln'},{t:'atk',v:36},{t:'atk',v:21},{t:'atk',v:21},{t:'def',v:28}],
+    {boss:true, enragePattern:[{t:'atk',v:28},{t:'atk',v:44},{t:'atk',v:28},{t:'deb',v:4,kind:'vuln'},{t:'atk',v:44}]}),
+  hollowking: E('hollowking','The Hollow King','☠️',159,177,[{t:'atk',v:25},{t:'deb',v:6,kind:'poison'},{t:'atk',v:25},{t:'def',v:34},{t:'atk',v:44},{t:'atk',v:25},{t:'deb',v:4,kind:'poison'},{t:'atk',v:25}],
+    {boss:true, enragePattern:[{t:'deb',v:8,kind:'poison'},{t:'atk',v:33},{t:'deb',v:8,kind:'poison'},{t:'atk',v:52},{t:'atk',v:33}]}),
+  sovereign: E('sovereign','The Sovereign Flame','🔥',207,232,[{t:'atk',v:30},{t:'atk',v:30},{t:'heal',v:22},{t:'def',v:41},{t:'atk',v:55},{t:'atk',v:30},{t:'deb',v:4,kind:'weak'},{t:'atk',v:30},{t:'heal',v:22}],
+    {boss:true, enragePattern:[{t:'atk',v:41},{t:'atk',v:66},{t:'atk',v:41},{t:'deb',v:5,kind:'vuln'},{t:'atk',v:66}]}),
+  abyssaltyrant: E('abyssaltyrant','The Abyssal Tyrant','🐙',256,281,[{t:'atk',v:36},{t:'atk',v:36},{t:'deb',v:4,kind:'weak'},{t:'def',v:48},{t:'atk',v:62},{t:'atk',v:36},{t:'deb',v:4,kind:'vuln'},{t:'atk',v:36},{t:'def',v:48}],
+    {boss:true,thorns:7, enragePattern:[{t:'atk',v:44},{t:'atk',v:44},{t:'deb',v:5,kind:'vuln'},{t:'atk',v:72},{t:'atk',v:44}]}),
+  stardevourer: E('stardevourer','The Star Devourer','🌌',317,354,[{t:'atk',v:41},{t:'atk',v:41},{t:'deb',v:7,kind:'poison'},{t:'atk',v:76},{t:'def',v:55},{t:'atk',v:41},{t:'deb',v:5,kind:'weak'},{t:'atk',v:41},{t:'atk',v:41},{t:'def',v:55}],
+    {boss:true,thorns:10, enragePattern:[{t:'atk',v:50},{t:'deb',v:10,kind:'poison'},{t:'atk',v:83},{t:'atk',v:50},{t:'deb',v:6,kind:'vuln'},{t:'atk',v:50}]}),
+};
+
+// =========================================================================
+// RELICS — passive, run-scoped modifiers. Two flavors of hook:
+//  - onCombatStart(state): fires once when a fight begins, sets up initial
+//    combat-state deltas (extra block/energy/draw/poison-on-hit etc.)
+//  - onPickup(RUN) / onVictory(RUN) / onGold(amount)->amount: fire against
+//    RUN directly, outside of combat.
+// Storing hooks as functions on the data (same pattern as cards) means
+// startCombat() and gainGold() never need to know which relics exist —
+// they just loop RUN.relics and call whichever hook applies.
+// =========================================================================
+const RELICS_DB = {
+  buckler: {id:'buckler', name:'Old Buckler', emoji:'🛡️', desc:'Start each combat with 24 Block.',
+    onCombatStart:(s)=>{ s.player.block += 24; }},
+  lamp: {id:'lamp', name:"Miner's Lamp", emoji:'🏮', desc:'Draw 1 additional card each turn.',
+    onCombatStart:(s)=>{ s.player.extraDraw = (s.player.extraDraw||0)+1; }},
+  vial: {id:'vial', name:'Vial of Blood', emoji:'🩸', desc:'Heal 26 HP after each combat you win.',
+    onVictory:(RUN)=>{ RUN.hp = Math.min(RUN.maxHp, RUN.hp+26); }},
+  cursedidol: {id:'cursedidol', name:'Cursed Idol', emoji:'🗿', desc:'+60% gold gained. -4 Max HP.',
+    onPickup:(RUN)=>{ RUN.maxHp=Math.max(10,RUN.maxHp-4); RUN.hp=Math.min(RUN.hp,RUN.maxHp); },
+    onGold:(amt)=>Math.round(amt*1.6)},
+  ironring: {id:'ironring', name:'Iron Ring', emoji:'💍', desc:'+1 Max Energy.',
+    onCombatStart:(s)=>{ s.player.maxEnergy+=1; s.player.energy+=1; }},
+  fang: {id:'fang', name:"Serpent's Fang", emoji:'🐍', desc:'Your attacks apply 1 Poison.',
+    onCombatStart:(s)=>{ s.player.envenom=(s.player.envenom||0)+1; }},
+  charm: {id:'charm', name:'Guardian Charm', emoji:'🧿', desc:'Gain 3 Block at the start of every turn.',
+    onCombatStart:(s)=>{ s.player.relicBlockPerTurn=(s.player.relicBlockPerTurn||0)+3; }},
+  coin: {id:'coin', name:'Lucky Coin', emoji:'🪙', desc:'Draw 2 additional cards and gain 2 Energy in your opening hand.',
+    onCombatStart:(s)=>{ drawOne(s); drawOne(s); energy(s,2); }},
+  vampfang: {id:'vampfang', name:'Vampire Tooth', emoji:'🦷', desc:'Gain 8 Thorns permanently.',
+    onCombatStart:(s)=>{ s.player.thorns=(s.player.thorns||0)+8; }},
+  bloodstone: {id:'bloodstone', name:'Bloodstone', emoji:'🔴', desc:'Heal 7 HP whenever you defeat an enemy.',
+    onKill:(s)=>{ s.player.hp = Math.min(s.player.maxHp, s.player.hp+7); }},
+  runedgauntlet: {id:'runedgauntlet', name:'Runed Gauntlet', emoji:'🥊', desc:'Gain 5 Strength at the start of each combat.',
+    onCombatStart:(s)=>{ s.player.strength += 5; }},
+  ashenbrand: {id:'ashenbrand', name:'Ashen Brand', emoji:'🕸️', desc:'Poison you apply is increased by 6.',
+    onCombatStart:(s)=>{ s.player.poisonAmp = (s.player.poisonAmp||0)+6; }},
+  goldenidol: {id:'goldenidol', name:'Golden Idol', emoji:'📿', desc:'+15 Max HP. Shop prices +50%.', boss:true,
+    onPickup:(RUN)=>{ RUN.maxHp+=15; RUN.hp+=15; RUN.shopMarkup=1.5; }},
+  widowsveil: {id:'widowsveil', name:"Widow's Veil", emoji:'🕷️', boss:true,
+    desc:'The first time you would die each combat, survive with 1 HP instead.'},
+  quickdrawcharm: {id:'quickdrawcharm', name:'Quickdraw Charm', emoji:'⚡', desc:'The first two cards you play each turn cost 1 less Energy.',
+    onCombatStart:(s)=>{ s.player.firstCardDiscount = 2; }},
+  coinpurse: {id:'coinpurse', name:'Coinpurse', emoji:'👛', desc:'Gain 12 gold at the start of each combat.',
+    onCombatStart:(s)=>{ gainGold(12); }},
+  ritualdagger: {id:'ritualdagger', name:'Ritual Dagger', emoji:'🔪', desc:'Whenever a card is Exhausted, deal 14 damage to a random enemy.',
+    onCombatStart:(s)=>{ s.player.exhaustDmg = (s.player.exhaustDmg||0)+14; }},
+  wardingidol: {id:'wardingidol', name:'Warding Idol', emoji:'🧱', desc:'Reduce all incoming damage by 3.',
+    onCombatStart:(s)=>{ s.player.damageReduction = (s.player.damageReduction||0)+3; }},
+  sunstone: {id:'sunstone', name:'Sunstone', emoji:'☀️', desc:'Heal 4 HP at the start of every turn.',
+    onCombatStart:(s)=>{ s.player.undyingHeal = (s.player.undyingHeal||0)+4; }},
+  duelistsring: {id:'duelistsring', name:"Duelist's Ring", emoji:'⚜️', desc:'Gain 3 Strength whenever you defeat an enemy.',
+    onKill:(s)=>{ s.player.strength += 3; }},
+  adrenalgland: {id:'adrenalgland', name:'Adrenal Gland', emoji:'💉', desc:'Gain 1 Energy on each of the first three turns of combat.',
+    onCombatStart:(s)=>{ energy(s,1); s.player.adrenalTurn2=true; s.player.adrenalTurn3=true; }},
+  phoenixash: {id:'phoenixash', name:'Phoenix Ash', emoji:'🔥', boss:true,
+    desc:'The first time you would die this RUN (not just this combat), survive at 25% HP instead. Consumed when it triggers.'},
+  momentum: {id:'momentum', name:'Momentum', emoji:'🌀', desc:'Whenever you play your 3rd card in a turn, gain 5 Strength for the rest of combat.',
+    onCombatStart:(s)=>{ s.player.comboStrength = (s.player.comboStrength||0)+5; }},
+  bottledstorm: {id:'bottledstorm', name:'Bottled Storm', emoji:'🫙', desc:'Apply 6 Weak to ALL enemies at the start of each combat.',
+    onCombatStart:(s)=>{ weakAll(s,6); }},
+  emberfusedcloak: {id:'emberfusedcloak', name:'Emberfused Cloak', emoji:'🧥', desc:'Gain 7 Thorns and 7 Block at the start of each combat.',
+    onCombatStart:(s)=>{ s.player.thorns=(s.player.thorns||0)+7; s.player.block+=7; }},
+  crimsonward: {id:'crimsonward', name:'Crimson Ward', emoji:'🩸', desc:'Gain 10 Ward at the start of each combat.',
+    onCombatStart:(s)=>{ s.player.ward = (s.player.ward||0)+10; }},
+};
+
+// One accent color per class, reused for the character-select border glow
+// AND the in-combat player portrait, so "this is a Wizard run" reads the
+// same way whether you're picking a class or three floors into a fight.
+const CLASS_ACCENT = {warrior:'var(--attack-dim)', rogue:'var(--skill-dim)', wizard:'#3a5a8a', sorcerer:'var(--power-dim)', paladin:'var(--gold-dim)'};
+// Class-specific combat-start bonuses. Warrior/Rogue/Sorcerer each get a
+// small innate tied to their identity (Strength, Poison, Thorns) on top of
+// the universal card buff — Wizard already leans on Mana Flow tempo and big
+// flat spell numbers, so it's left out of this pass rather than stacked on.
+// Each class's innate is its signature mechanic — the thing only that class
+// does. Earlier passes patched weak classes by bolting generic Strength onto
+// them, which balanced the numbers but made three classes play like slower
+// Warriors. Full-run playtests showed the real gaps were about HOW each class
+// scales over a long fight, so each lever below works through identity.
+// Each class's innate is its signature mechanic — the thing only that class
+// does. Earlier passes patched weak classes by bolting generic Strength onto
+// them, which balanced the numbers but made three classes play like slower
+// Warriors. Values below were tuned with a bot that plays ~400 full runs per
+// class: every class clears about 3.2 of 5 Acts on average and wins roughly
+// a quarter to a third of full climbs, each through its own mechanic.
+// Retuned after the global damage cut (TUNING.damageScale): defense didn't
+// shrink, so block/heal-heavy kits gained the most and were pulled back.
+const CLASS_INNATE = {
+  // Battle Fury: strong opener that keeps climbing every turn, and Bloodlust:
+  // every kill heals a little. Warrior had no way to recover HP across a run,
+  // which is where it was losing — now its sustain comes from fighting itself.
+  warrior: (s)=>{ s.player.strength += 5; s.player.fury = (s.player.fury||0)+2; s.player.killHeal = (s.player.killHeal||0)+4; },
+  // Poison Amp. Rogue also starts with Serpent's Fang + Ashen Brand, so all
+  // three stack on every single attack.
+  rogue: (s)=>{ s.player.poisonAmp = (s.player.poisonAmp||0)+3; },
+  // Arcane Mind: bonus Energy every turn AND the cards to spend it on. With a
+  // normal 5-card hand most of the Mana Flow energy used to go unused.
+  wizard: (s)=>{ s.player.manaFlow = (s.player.manaFlow||0)+4; s.player.extraDraw = (s.player.extraDraw||0)+4; },
+  // Blood magic: Ward that carries between turns, and Crimson Backlash — every
+  // point of HP paid to a card hits ALL enemies for triple that (before the
+  // global damage scale).
+  sorcerer: (s)=>{ s.player.ward = (s.player.ward||0)+8; s.player.backlash = (s.player.backlash||0)+3; },
+  // Consecration: attacks deal bonus damage while you have Block. Overheal
+  // turns surplus healing into Block, so heal -> shield -> damage is one loop.
+  paladin: (s)=>{ s.player.overheal = true; s.player.blockDmg = (s.player.blockDmg||0)+4; },
+};
+const CHARACTERS = {
+  warrior: {id:'warrior', name:'The Warrior', emoji:'🗡️', maxHp:92,
+    desc:'Battle Fury: gains Strength every turn. Bloodlust: heals on every kill. Gets stronger the longer the fight goes.',
+    startDeck:['w_strike','w_strike','w_strike','w_strike','w_strike','w_strike','w_strike','w_strike','w_strike','w_strike','w_defend','w_defend','w_defend','w_defend','w_defend','w_defend','w_defend','w_defend','w_bash','w_bash'],
+    pool:['w_cleave','w_ironwave','w_pommel','w_shrug','w_trance','w_heavyslam','w_whirlwind','w_bloodletting','w_reaper','w_demonform','w_riposte','w_ironskin','w_earthquake','w_juggernaut','w_reckless','w_titansmight','w_secondwind','w_warcry','w_combatmedicine','w_onslaught','w_battleroar','w_executioner','c_trip','c_instincts']},
+  rogue: {id:'rogue', name:'The Rogue', emoji:'🗡️', maxHp:84,
+    desc:'Venom master. Every attack poisons, and amplified Poison melts even bosses over time.',
+    startDeck:['r_slice','r_slice','r_slice','r_slice','r_slice','r_slice','r_slice','r_slice','r_slice','r_slice','r_dodge','r_dodge','r_dodge','r_dodge','r_dodge','r_dodge','r_dodge','r_dodge','r_neutralize','r_neutralize'],
+    pool:['r_poisondart','r_quickslash','r_deflect','r_escapeplan','r_twinstrike','r_envenom','r_caltrops','r_adrenaline','r_backstab','r_catalyst','r_venomstorm','r_smokescreen','r_nimble','r_deathmark','r_venomblade','r_toxiccloud','r_masterpoisoner','r_quickdraw','r_vitalstrike','r_backflip','r_assassinate','r_shadowstep','r_smokebomb','c_trip','c_instincts']},
+  wizard: {id:'wizard', name:'The Wizard', emoji:'📖', maxHp:80,
+    desc:'Arcane Mind: extra Energy and extra cards every turn. Fragile, but casts more spells per turn than anyone.',
+    startDeck:['z_bolt','z_bolt','z_bolt','z_bolt','z_bolt','z_bolt','z_bolt','z_bolt','z_bolt','z_bolt','z_ward','z_ward','z_ward','z_ward','z_ward','z_ward','z_ward','z_ward','z_spark','z_spark'],
+    pool:['z_firebolt','z_frostbolt','z_barrier','z_cantrip','z_channel','z_chainlightning','z_meteor','z_manaflow','z_iceshard','z_inferno','z_timewarp','z_shock','z_icewall','z_arcanedoom','z_novaburst','z_stormcall','z_restoration','z_arcanesurge','z_frostnova','z_sparkstorm','z_manashield','z_meteorstorm','c_trip','c_instincts']},
+  sorcerer: {id:'sorcerer', name:'The Sorcerer', emoji:'💀', maxHp:86,
+    desc:'Blood mage. Ward that lasts between turns, and Crimson Backlash: every HP you spend on a card hits ALL enemies. Drain life back with Withering Touch.',
+    startDeck:['s_touch','s_touch','s_touch','s_touch','s_touch','s_touch','s_touch','s_touch','s_bones','s_bones','s_bones','s_bones','s_bones','s_bones','s_bones','s_bones','s_curse','s_curse','s_curse','s_curse'],
+    pool:['s_blight','s_lifetap','s_boneward','s_raisebones','s_gravepact','s_plague','s_soulharvest','s_summonwraith','s_shadowbind','s_deathnova','s_undyingpact','s_reap','s_boneshard','s_soulchain','s_necroticburst','s_summonskeleton','s_summonspecter','s_legionofthedead','s_bonecolossus','s_whisperofthedead','s_darkpact','s_wraithform','s_soulrend','s_gravechill','s_boneprison','s_hemorrhage','s_crimsonrenewal','c_trip','c_instincts']},
+  paladin: {id:'paladin', name:'The Paladin', emoji:'🛡️', maxHp:72,
+    desc:'Healer-knight. Overheal turns extra healing into Block, and Consecration makes attacks hit harder while you have Block.',
+    startDeck:['p_smite','p_smite','p_smite','p_smite','p_smite','p_smite','p_smite','p_smite','p_smite','p_smite','p_aegis','p_aegis','p_aegis','p_aegis','p_aegis','p_aegis','p_aegis','p_aegis','p_layonhands','p_layonhands'],
+    pool:['p_shieldslam','p_sanctuary','p_healinglight','p_holyward','p_vow','p_crusade','p_bulwark','p_mercy','p_retribution','p_divineshield','p_judgment','p_radiantaura','p_vengefullight','p_finalstand','c_trip','c_instincts']},
+};
+
+/* =========================================================================
+   RUN / GAME STATE
+   ========================================================================= */
+let RUN = null;      // persists across the whole climb: deck, hp, gold, map position
+let COMBAT = null;    // exists only during a fight; thrown away after
+
+// Each class starts with one relic that reinforces its own identity — not
+// a random pick, always the same one, so the class's whole kit (innate +
+// starting deck + this) points the same direction from turn one.
+const CLASS_START_RELIC = {
+  warrior: ['runedgauntlet'],  // +Strength — doubles down on the Warrior's own Strength innate
+  rogue: ['fang', 'ashenbrand'], // Serpent's Fang + Ashen Brand — two poison relics, stacking with the class's own Poison Amp innate for a genuinely stronger poison opener than any other class gets
+  wizard: ['quickdrawcharm'],  // first card cheaper each turn — tempo, matching Mana Flow's efficiency theme
+  sorcerer: ['crimsonward'],   // +Ward — a shield that carries through turns, matching the class's new blood-magic identity
+  paladin: ['sunstone'],       // heal every turn — reinforces the Paladin's Heal Amp/Overheal identity
+};
+function newRun(charId){
+  const c = CHARACTERS[charId];
+  RUN = {
+    charId, maxHp:c.maxHp, hp:c.maxHp, gold:99,
+    deck: [], nextUid:1,
+    map: null, currentNodeId:null, act:1,
+    relics: [], permStrength:0, shopMarkup:1, restUpgradesUsed:0,
+  };
+  (CLASS_START_RELIC[charId]||[]).forEach(rid=>addRelic(rid));
+  c.startDeck.forEach(id=>addCardToDeck(id));
+  RUN.map = generateMap(RUN.act);
+  RUN.currentNodeId = null;
+  startTrack('normal'); // clicking "Begin the Climb" is the user gesture that unlocks audio
+  showScreen('mapScreen');
+  renderMap();
+}
+// Every card in the deck gets a stable identity separate from its card id,
+// so upgrading ONE copy of "Strike" doesn't block ever upgrading the other
+// four copies later — each {uid,id} entry tracks its own upgrade state
+// simply by which card id it currently points to.
+function addCardToDeck(id){ RUN.deck.push({uid:RUN.nextUid++, id}); }
+function gainGold(amount){
+  let amt = amount;
+  RUN.relics.forEach(rid=>{ const r=RELICS_DB[rid]; if(r.onGold) amt = r.onGold(amt); });
+  RUN.gold += Math.round(amt);
+}
+function addRelic(rid){
+  if(RUN.relics.includes(rid)) return false;
+  RUN.relics.push(rid);
+  const r = RELICS_DB[rid];
+  if(r.onPickup) r.onPickup(RUN);
+  return true;
+}
+
+/* ---------------- MAP GENERATION ----------------
+   Classic "Slay the Spire" style: rows of nodes, edges only ever connect
+   to the row directly above, each node gets 1-2 forward edges, and we
+   patch any node in row i+1 that ended up with zero incoming edges by
+   giving it one. Second-to-last row is forced to Rest (breather before
+   the boss); the very last row is a single Boss node everyone must pass. */
+function generateMap(act){
+  // Each Act's tower is a little taller than the last — the climb itself
+  // grows, not just the numbers on the enemies.
+  const ROWS = 8 + act; // + boss row
+  const rows = [];
+  for(let r=0;r<ROWS;r++){
+    const count = 3 + (Math.floor(Math.random()*2)); // 3-4 nodes
+    const row = [];
+    for(let i=0;i<count;i++){
+      let type;
+      if(r===0) type='combat';
+      else if(r===ROWS-2) type='rest';
+      else type = pickNodeType(r,ROWS,act);
+      row.push({id:`${r}_${i}`, row:r, col:i, type, edges:[], done:false});
+    }
+    rows.push(row);
+  }
+  // boss row
+  rows.push([{id:`${ROWS}_0`, row:ROWS, col:0, type:'boss', edges:[], done:false}]);
+
+  // connect edges row by row
+  for(let r=0;r<rows.length-1;r++){
+    const cur = rows[r], next = rows[r+1];
+    const incoming = new Set();
+    cur.forEach(node=>{
+      const nEdges = 1 + (Math.random()<0.4 ? 1:0);
+      const center = Math.round(node.col/(cur.length-1||1)*(next.length-1));
+      const targets = new Set();
+      targets.add(Math.max(0,Math.min(next.length-1,center)));
+      if(nEdges>1) targets.add(Math.max(0,Math.min(next.length-1,center + (Math.random()<0.5?-1:1))));
+      targets.forEach(ti=>{ node.edges.push(next[ti].id); incoming.add(ti); });
+    });
+    next.forEach((n,i)=>{ if(!incoming.has(i)){ // orphan fix: connect nearest row-r node
+      let best=cur[0]; let bd=999;
+      cur.forEach(c=>{const d=Math.abs(c.col/(cur.length-1||1)-i/(next.length-1||1)); if(d<bd){bd=d;best=c;}});
+      best.edges.push(n.id);
+    }});
+  }
+  const flat = {}; rows.forEach(row=>row.forEach(n=>flat[n.id]=n));
+  return {rows, byId:flat};
+}
+function pickNodeType(r,ROWS,act){
+  if(r===1) return Math.random()<0.7?'combat':'event';
+  const roll = Math.random();
+  const eliteChance = 0.10 + (act-1)*0.05; // later acts pack more elites
+  if(r>=3 && roll<eliteChance) return 'elite';
+  if(roll<0.40) return 'combat';
+  if(roll<0.70) return 'event';
+  if(roll<0.78) return 'shop';
+  if(roll<0.89) return 'treasure';
+  return 'rest';
+}
+const NODE_ICON = {combat:'⚔',elite:'💀',rest:'🏕',event:'❓',shop:'💰',boss:'👑',treasure:'🎁'};
+
+function availableNodes(){
+  if(RUN.currentNodeId===null) return RUN.map.rows[0].map(n=>n.id);
+  const cur = RUN.map.byId[RUN.currentNodeId];
+  return cur.edges;
+}
+function renderMap(){
+  renderHud();
+  const avail = new Set(availableNodes());
+  const track = document.getElementById('mapTrack');
+  track.innerHTML = '';
+  const nodeEls = {};
+  RUN.map.rows.forEach(row=>{
+    const div = document.createElement('div'); div.className='mapRow';
+    row.forEach(node=>{
+      const b = document.createElement('div');
+      let cls='mapNode'+(node.type==='boss'?' boss':'');
+      if(node.done) cls+=' done';
+      else if(avail.has(node.id)) cls+=' avail';
+      else cls+=' locked';
+      if(node.id===RUN.currentNodeId) cls+=' current';
+      b.className=cls;
+      b.textContent = NODE_ICON[node.type];
+      b.title = node.type;
+      if(avail.has(node.id)) b.onclick=()=>enterNode(node);
+      div.appendChild(b);
+      nodeEls[node.id]=b;
+    });
+    track.appendChild(div);
+  });
+  drawMapLines(track, nodeEls);
+}
+// The connector lines were declared in CSS (svg.mapLines) but nothing ever
+// built the <svg>. Node centers only exist once they're laid out by flexbox,
+// so we measure with getBoundingClientRect() AFTER the nodes are in the DOM,
+// convert to coordinates relative to the track, and draw one <line> per edge.
+function drawMapLines(track, nodeEls){
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','mapLines');
+  const trackRect = track.getBoundingClientRect();
+  RUN.map.rows.forEach(row=>row.forEach(node=>{
+    const fromEl = nodeEls[node.id]; if(!fromEl) return;
+    const fr = fromEl.getBoundingClientRect();
+    const fx = fr.left+fr.width/2-trackRect.left, fy = fr.top+fr.height/2-trackRect.top;
+    node.edges.forEach(eid=>{
+      const toEl = nodeEls[eid]; if(!toEl) return;
+      const tr = toEl.getBoundingClientRect();
+      const tx = tr.left+tr.width/2-trackRect.left, ty = tr.top+tr.height/2-trackRect.top;
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',fx); line.setAttribute('y1',fy);
+      line.setAttribute('x2',tx); line.setAttribute('y2',ty);
+      const traveled = node.done; // path the player already walked, lit up gold
+      line.setAttribute('stroke', traveled ? 'rgba(201,162,39,.55)' : 'rgba(58,51,45,.7)');
+      line.setAttribute('stroke-width', traveled?'2.5':'1.5');
+      svg.appendChild(line);
+    });
+  }));
+  track.appendChild(svg);
+}
+const ACT_BOSS = {1:'warden', 2:'hollowking', 3:'sovereign', 4:'abyssaltyrant', 5:'stardevourer'};
+function enterNode(node){
+  RUN.currentNodeId = node.id;
+  node.done = true;
+  if(node.type==='combat') startCombat(pickEncounter(node.row,false));
+  else if(node.type==='elite') startCombat(pickEncounter(node.row,true));
+  else if(node.type==='boss') startCombat([ACT_BOSS[RUN.act]]);
+  else if(node.type==='rest') showRest();
+  else if(node.type==='event') showEvent();
+  else if(node.type==='shop') showShop();
+  else if(node.type==='treasure') showTreasure();
+}
+function pickEncounter(row,elite){
+  const act = RUN.act;
+  if(elite){
+    const pool = act>=3 ? ['ogre','armor','stoneguardian','spikedcarapace'] : ['ogre','armor'];
+    return [pick(pool)];
+  }
+  const early = ['rat','fungus','bandit','rothound'];
+  const mid = ['acolyte','sentry','bandit','bogwitch','bloodmoth'];
+  const late = ['acolyte','sentry','wraith','voidling','bogwitch','bloodmoth','ironsentinel'];
+  const pool = row<3 ? early : (act>=3 ? late : mid);
+  // Was a flat 30% chance of exactly 2 and never more. Now: 40% single, 40%
+  // pair, 20% a full trio — multiples happen more than half the time, and
+  // three-enemy fights are a real (if less common) possibility.
+  const roll = Math.random();
+  if(roll<0.20) return [pick(pool),pick(pool),pick(pool)];
+  if(roll<0.60) return [pick(pool),pick(pool)];
+  return [pick(pool)];
+}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+// Later acts scale enemy numbers instead of needing a whole new roster —
+// same enemy pool, bigger threat. Scaling happens once at instantiation
+// (startCombat), never mutating ENEMY_DB itself, so Act 1 stays Act 1
+// even if you fight a Cave Rat again after leveling up your gear.
+const ACT_SCALE = {1:1, 2:1.35, 3:1.75, 4:2.2, 5:2.7};
+// Bosses are hand-built for their own Act — the Star Devourer's base numbers
+// are already far above the Warden's — so applying the full Act multiplier on
+// top double-scaled them (the Act 3 boss hit for 116 against ~88 max HP; the
+// Act 5 boss had 956 HP). Bosses take only this share of the Act multiplier.
+const TUNING = { bossActScaleShare: 0.25, damageScale: 0.75, enemyHpScale: 1.2 };
+// Global damage dial. Every source of damage — your attacks, enemy attacks,
+// Poison, Thorns, Crimson Backlash — is multiplied by TUNING.damageScale.
+// Block, Ward and healing are NOT scaled, so lowering this makes fights
+// longer and defense relatively stronger. HP paid as a card's cost ("Lose 2
+// HP") is a price, not damage, so it isn't scaled either.
+function scaleDmg(n){ return n>0 ? Math.max(1, Math.round(n*TUNING.damageScale)) : 0; }
+// Relic text is rewritten once here so the printed numbers match what the
+// relic really does after scaling.
+Object.values(RELICS_DB).forEach(r=>{
+  r.desc = r.desc
+    .replace(/deal (\d+) damage/g, (m,n)=>`deal ${scaleDmg(+n)} damage`)
+    .replace(/(\d+) Thorns/g, (m,n)=>`${scaleDmg(+n)} Thorns`)
+    .replace(/apply (\d+) Poison/g, (m,n)=>`apply ${scaleDmg(+n)} Poison`)
+    .replace(/Poison you apply is increased by (\d+)/g, (m,n)=>`Poison you apply is increased by ${scaleDmg(+n)}`);
+});
+
+/* =========================================================================
+   COMBAT ENGINE
+   Order of operations matters here — this is the part worth understanding:
+   1. Enemies act on their CURRENT intent (chosen last time, already shown)
+   2. THEN we roll each enemy's NEXT intent and display it
+   3. Player sees next intent for the whole turn they're planning
+   That's what makes moves "fully visible in advance": the reveal always
+   happens one step ahead of execution, never at the moment of impact.
+   ========================================================================= */
+function startCombat(enemyIds){
+  const deckIds = RUN.deck.map(entry=>entry.id);
+  const deck = shuffle(deckIds);
+  const scale = ACT_SCALE[RUN.act]||1;
+  COMBAT = {
+    player:{hp:RUN.hp,maxHp:RUN.maxHp,block:0,energy:3,maxEnergy:3,strength:RUN.permStrength||0,
+      poison:0,weak:0,vulnerable:0,thorns:0,ward:0,envenom:0,demonForm:0,manaFlow:0,undyingHeal:0,powerBlock:0,poisonAmp:0,vulnAmp:0,healAmp:0,overheal:false,legionDmg:0,relicDmgBonus:0,eliteSlayerBonus:0,relicBlockPerTurn:0,extraDraw:0,firstCardDiscount:0,energyToBlock:0,exhaustDmg:0,damageReduction:0,comboStrength:0,adrenalTurn2:false,adrenalTurn3:false,fury:0,blockDmg:0,backlash:0,killHeal:0},
+    enemies: enemyIds.map(id=>{
+      const base = ENEMY_DB[id];
+      const eScale = (base.tags && base.tags.boss) ? 1 + (scale-1)*TUNING.bossActScaleShare : scale;
+      const hp = Math.round((base.hpLo + Math.floor(Math.random()*(base.hpHi-base.hpLo+1))) * eScale * TUNING.enemyHpScale);
+      // Weak/Vulnerable stacks are TURN COUNTS on a percentage modifier, so
+      // they deliberately don't scale with Act (an extra turn of a 50%
+      // modifier is a much bigger jump than "slightly more"). Poison's
+      // number is a damage magnitude, just like an attack's — it should
+      // scale the same way attacks do, or poison-inflicting enemies quietly
+      // become irrelevant in later Acts while everything else gets stronger.
+      const scalePattern = arr => arr.map(m=>{
+        if(m.t==='deb' && m.kind!=='poison') return {...m};
+        const isDamage = m.t==='atk' || m.kind==='poison';
+        return {...m, v: Math.max(1, Math.round(m.v*eScale*(isDamage ? TUNING.damageScale : 1)))};
+      });
+      const pattern = scalePattern(base.pattern);
+      const enragePattern = (base.tags && base.tags.enragePattern) ? scalePattern(base.tags.enragePattern) : null;
+      return {defId:id,name:base.name,emoji:base.emoji,hp,maxHp:hp,block:0,poison:0,weak:0,vulnerable:0,
+        thorns:scaleDmg((base.tags&&base.tags.thorns)||0),
+        pattern, enragePattern, enraged:false,
+        intentIdx:0, dead:false, tags:base.tags};
+    }),
+    drawPile: deck, hand:[], discardPile:[], exhaustPile:[],
+    turn:1, selectedCard:null, logLines:[], goldReward: 18+Math.floor(Math.random()*22), usedVeil:false, cardsDiscountedThisTurn:0, cardsPlayedThisTurn:0,
+  };
+  if(enemyIds.some(id=>ENEMY_DB[id].tags.elite)) COMBAT.goldReward += 35;
+  if(enemyIds.some(id=>ENEMY_DB[id].tags.boss)) COMBAT.goldReward += 90;
+  // relics act on COMBAT.player directly, before the opening hand is drawn,
+  // so things like +1 Max Energy or bonus draw are live for turn 1
+  if(CLASS_INNATE[RUN.charId]) CLASS_INNATE[RUN.charId](COMBAT);
+  RUN.relics.forEach(rid=>{ const r=RELICS_DB[rid]; if(r.onCombatStart) r.onCombatStart(COMBAT); });
+  log(`A ${COMBAT.enemies.map(e=>e.name).join(' and ')} appears!`);
+  draw(COMBAT, 5+(COMBAT.player.extraDraw||0));
+  startTrack(enemyIds.some(id=>ENEMY_DB[id].tags.boss) ? 'boss' : 'normal');
+  showScreen('combatScreen');
+  renderCombat();
+}
+function log(msg){ COMBAT.logLines.unshift(msg); COMBAT.logLines = COMBAT.logLines.slice(0,4); }
+
+function drawOne(state){
+  if(state.drawPile.length===0){
+    if(state.discardPile.length===0) return;
+    state.drawPile = shuffle(state.discardPile); state.discardPile=[];
+    log('Shuffling discard pile back in.');
+  }
+  state.hand.push(state.drawPile.pop());
+}
+function shuffle(arr){
+  arr = [...arr];
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+function computeDamage(base, sourceIsPlayer, source, target){
+  let d = base;
+  if(sourceIsPlayer){
+    d += source.strength + (source.relicDmgBonus||0);
+    if(source.blockDmg && source.block>0) d += source.blockDmg; // Paladin: Consecration
+    if(source.eliteSlayerBonus && target.tags && (target.tags.elite || target.tags.boss)) d += source.eliteSlayerBonus;
+  }
+  if(source.weak>0) d = Math.floor(d*0.75);
+  if(target.vulnerable>0) d = Math.floor(d*1.5);
+  // Enemy numbers are already scaled when the fight starts (startCombat), so
+  // only the player's side is scaled here — never both.
+  if(sourceIsPlayer) d = scaleDmg(d);
+  if(!sourceIsPlayer && target.damageReduction) d -= target.damageReduction;
+  return Math.max(0,d);
+}
+function dealDamageToEnemy(state, idx, base){
+  const e = state.enemies[idx]; if(!e || e.dead) return;
+  const total = computeDamage(base, true, state.player, e);
+  const absorbed = Math.min(e.block,total);
+  e.block -= absorbed;
+  const rem = total-absorbed;
+  e.hp -= rem;
+  spawnFloatText('enemy', idx, `-${total}`, '#ff8a70');
+  flashAnim(enemyPortraitEl(idx), 'hit', 280);
+  spawnParticles(enemyPortraitEl(idx), '#ff8a70', 6);
+  flashAnim(playerPortraitEl(), 'attacking', 260);
+  if(rem>0 && state.player.envenom>0) e.poison=(e.poison||0)+poisonAmount(state, state.player.envenom);
+  if(rem>0 && e.thorns>0) dealDamageToPlayer(state, e.thorns, e);
+  if(e.hp<=0) killEnemy(state, e);
+}
+// Enemies can die three different ways — a direct hit, a Thorns reflect, or
+// a Poison tick — and each used to mark death separately. Any relic that
+// should react to a kill (Bloodstone healing you, say) needs to fire no
+// matter which of those three paths caused it, so that logic lives in one
+// shared place instead of being copy-pasted (and possibly forgotten) three times.
+function killEnemy(state, e, message){
+  e.hp = 0; e.dead = true;
+  log(message || `${e.name} is defeated!`);
+  // Warrior: Bloodlust — every kill patches you up a little
+  if(state.player && state.player.killHeal>0) state.player.hp = Math.min(state.player.maxHp, state.player.hp + state.player.killHeal);
+  RUN.relics.forEach(rid=>{ const r=RELICS_DB[rid]; if(r.onKill) r.onKill(state); });
+}
+function dealDamageToPlayer(state, base, enemy){
+  if(state.player.hp<=0) return; // already defeated this turn — stop applying further hits
+  const total = computeDamage(base, false, enemy, state.player);
+  const absorbed = Math.min(state.player.block,total);
+  state.player.block -= absorbed;
+  let rem = total-absorbed;
+  // Ward is the backup layer: unlike Block it does NOT reset every turn, so
+  // it's spent only once Block (cheap, renewable) is already gone — that
+  // way a Ward you paid HP for isn't wasted on a hit your normal Block
+  // would have caught anyway.
+  if(rem>0 && state.player.ward>0){
+    const wardAbsorbed = Math.min(state.player.ward, rem);
+    state.player.ward -= wardAbsorbed;
+    rem -= wardAbsorbed;
+    spawnParticles(playerPortraitEl(), '#8a5ccf', 6);
+  }
+  state.player.hp -= rem;
+  spawnFloatText('player', null, `-${total}`, '#ff8a70');
+  flashAnim(enemyPortraitEl(state.enemies.indexOf(enemy)), 'attacking', 300);
+  flashAnim(playerPortraitEl(), 'hit', 300);
+  spawnParticles(playerPortraitEl(), '#e0705c', 6);
+  if(rem>0 && state.player.thorns>0 && !enemy.dead){ enemy.hp -= scaleDmg(state.player.thorns); spawnParticles(enemyPortraitEl(state.enemies.indexOf(enemy)), '#e6c454', 5); if(enemy.hp<=0) killEnemy(state, enemy, `${enemy.name} dies to Thorns!`); }
+  if(state.player.hp<=0){
+    if(!attemptDeathSave(state)){
+      state.player.hp = 0;
+      onDefeat();
+    }
+  }
+}
+// Both death-check sites (a direct hit here, and a lethal Poison tick
+// elsewhere) used to duplicate this same "check Veil, then check nothing"
+// branch — the exact shape of bug where one gets updated later and the
+// other quietly doesn't. One shared function, two callers.
+function attemptDeathSave(state){
+  // Widow's Veil resets every combat, so it's the "cheaper" save — spend it
+  // first and hold the once-per-RUN Phoenix Ash in reserve for when Veil is
+  // already used up this fight.
+  if(RUN.relics.includes('widowsveil') && !state.usedVeil){
+    state.usedVeil = true;
+    state.player.hp = 1;
+    log("Widow's Veil saves you from death!");
+    return true;
+  }
+  if(RUN.relics.includes('phoenixash')){
+    RUN.relics = RUN.relics.filter(r=>r!=='phoenixash'); // consumed — only ever fires once, for the whole run
+    state.player.hp = Math.max(1, Math.floor(state.player.maxHp*0.25));
+    log('Phoenix Ash crumbles to dust, pulling you back from the brink!');
+    renderHud();
+    return true;
+  }
+  return false;
+}
+// Fire-and-forget sprite reaction: add the animation class, force a reflow
+// so it restarts even if the same class was just applied (rapid repeat hits
+// wouldn't otherwise re-trigger a CSS animation), then clean up after it
+// finishes. Purely cosmetic — never gates game logic or blocks input, so it
+// can't introduce timing bugs into the turn sequence.
+// Same fire-and-forget pattern as spawnFloatText: read the anchor's current
+// screen position, drop a handful of small colored dots there, let pure CSS
+// carry them outward and fade, clean up after. Color varies by damage
+// source (physical hit vs. poison tick vs. Thorns) so a poisoned enemy
+// dying reads differently on screen than one cut down outright.
+function spawnParticles(el, color, count){
+  if(!el) return;
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  for(let i=0;i<(count||6);i++){
+    const p = document.createElement('div');
+    p.className = 'impactParticle';
+    const angle = Math.random()*Math.PI*2;
+    const dist = 18 + Math.random()*34;
+    p.style.left = cx+'px'; p.style.top = cy+'px';
+    p.style.background = color;
+    p.style.setProperty('--dx', (Math.cos(angle)*dist)+'px');
+    p.style.setProperty('--dy', (Math.sin(angle)*dist)+'px');
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 520);
+  }
+}
+function flashAnim(el, cls, dur){
+  if(!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(()=>{ el.classList.remove(cls); }, dur);
+}
+function enemyPortraitEl(idx){ return document.querySelector(`.enemy[data-idx="${idx}"] .portrait`); }
+function playerPortraitEl(){ return document.querySelector('.playerPortrait'); }
+function spawnFloatText(kind, idx, txt, color){
+  // Anchor to the live DOM element (enemy portrait or player bar), read its
+  // CURRENT screen position with getBoundingClientRect(), then drop a
+  // position:fixed number there — so it works no matter how combat is laid
+  // out, and stacks correctly above everything via z-index.
+  const anchor = kind==='player'
+    ? document.getElementById('playerBar')
+    : document.querySelector(`.enemy[data-idx="${idx}"] .portrait`);
+  if(!anchor) return;
+  const rect = anchor.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'floatnum';
+  el.textContent = txt;
+  if(color) el.style.color = color;
+  el.style.left = (rect.left + rect.width/2) + 'px';
+  el.style.top = (kind==='player' ? rect.top - 6 : rect.top + rect.height*0.2) + 'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+}
+
+// The discount from Quickdraw Charm applies to whichever card you play
+// FIRST each turn (or first TWO, with Quickdraw Charm upgraded), not a
+// fixed card — so cost has to be computed live at play time rather than
+// baked into the card. cardCanPlay and resolveCardPlay both route through
+// this so the "can I afford it" check and the actual energy deduction
+// never disagree with each other.
+function effectiveCost(card){
+  if(COMBAT.player.firstCardDiscount && COMBAT.cardsDiscountedThisTurn < COMBAT.player.firstCardDiscount) return Math.max(0, card.cost-1);
+  return card.cost;
+}
+function cardCanPlay(card){
+  return COMBAT.player.energy >= effectiveCost(card);
+}
+function selectCard(handIdx){
+  const card = CARDS_DB[COMBAT.hand[handIdx]];
+  if(!cardCanPlay(card)){
+    log(`Not enough Energy for ${card.name}.`);
+    renderCombat();
+    return;
+  }
+  if(card.target==='enemy'){
+    const aliveIdx = COMBAT.enemies.reduce((arr,e,i)=>{ if(!e.dead) arr.push(i); return arr; },[]);
+    if(aliveIdx.length===1){
+      // Only one legal target — playing the card IS choosing the target,
+      // so resolve immediately instead of forcing a second click. The
+      // select-then-click-a-target flow only kicks in when there's an
+      // actual choice to make (multiple enemies on screen).
+      resolveCardPlay(handIdx, aliveIdx[0]);
+      return;
+    }
+    if(COMBAT.selectedCard===handIdx){ COMBAT.selectedCard=null; }
+    else COMBAT.selectedCard = handIdx;
+    renderCombat();
+  } else {
+    resolveCardPlay(handIdx,null);
+  }
+}
+function targetEnemy(idx){
+  if(COMBAT.selectedCard===null) return;
+  const e = COMBAT.enemies[idx]; if(e.dead) return;
+  resolveCardPlay(COMBAT.selectedCard, idx);
+}
+function resolveCardPlay(handIdx, targetIdx){
+  const cardId = COMBAT.hand[handIdx];
+  const card = CARDS_DB[cardId];
+  if(!cardCanPlay(card)) return;
+  playCardMove(card);
+  const cost = effectiveCost(card);
+  if(COMBAT.player.firstCardDiscount && COMBAT.cardsDiscountedThisTurn < COMBAT.player.firstCardDiscount) COMBAT.cardsDiscountedThisTurn++;
+  COMBAT.player.energy -= cost;
+  card.fx(COMBAT, targetIdx);
+  COMBAT.hand.splice(handIdx,1);
+  // Momentum: rewards playing several cards in one turn regardless of what
+  // they are, so it's useful to any deck rather than needing a specific
+  // synergy — checked once per play, fires exactly once per turn on the 3rd.
+  COMBAT.cardsPlayedThisTurn = (COMBAT.cardsPlayedThisTurn||0)+1;
+  if(COMBAT.player.comboStrength && COMBAT.cardsPlayedThisTurn===3){
+    strength(COMBAT, COMBAT.player.comboStrength);
+    log(`Momentum grants ${COMBAT.player.comboStrength} Strength!`);
+  }
+  if(card.exhaust){
+    COMBAT.exhaustPile.push(cardId);
+    // Ritual Dagger: exhausting a card is normally a pure cost (losing
+    // access to it for the rest of combat) — this relic gives it a
+    // one-time upside instead, so exhaust-synergy decks have a payoff.
+    if(COMBAT.player.exhaustDmg){
+      const targets = COMBAT.enemies.reduce((a,e,i)=>{ if(!e.dead) a.push(i); return a; },[]);
+      if(targets.length){ const t = targets[Math.floor(Math.random()*targets.length)]; dealDamageToEnemy(COMBAT, t, COMBAT.player.exhaustDmg); }
+    }
+  }
+  else COMBAT.discardPile.push(cardId);
+  COMBAT.selectedCard = null;
+  checkCombatEnd();
+  renderCombat();
+}
+// Every card has a TYPE (attack/skill/power), and each type gets its own
+// signature move on the player portrait rather than one generic animation
+// for everything you play — a sword card should look different from a
+// ward card, which should look different from a spell. This fires once
+// per card, based on type, from the single place a card is actually played
+// — not duplicated into every individual effect the card might trigger
+// (e.g. Iron Wave both damages and blocks, but plays ONE "attack" move,
+// not two competing animations).
+function playCardMove(card){
+  const pp = playerPortraitEl();
+  if(card.type==='attack'){
+    flashAnim(pp,'attacking',300);
+    // same class→weapon mapping as the card art itself, so the move you
+    // see matches the card you just looked at — a Rogue card triggers a
+    // dagger strike, not the Warrior's sword slash
+    if(card.cls==='rogue') spawnMoveFX('daggerSlash');
+    else if(card.cls==='wizard') spawnMoveFX('boltBlue');
+    else if(card.cls==='sorcerer') spawnMoveFX('boltDark');
+    else spawnMoveFX('slash');
+  }
+  else if(card.type==='skill'){ flashAnim(pp,'bracing',350); spawnMoveFX('shieldRing'); }
+  else if(card.type==='power'){ flashAnim(pp,'channeling',460); spawnMoveFX('runeCircle'); }
+}
+function spawnMoveFX(kind){
+  const el = playerPortraitEl();
+  if(!el) return;
+  const rect = el.getBoundingClientRect();
+  const fx = document.createElement('div');
+  fx.className = 'moveFX '+kind;
+  fx.style.left = (rect.left+rect.width/2)+'px';
+  fx.style.top = (rect.top+rect.height/2)+'px';
+  document.body.appendChild(fx);
+  setTimeout(()=>fx.remove(), 560);
+}
+
+function endPlayerTurn(){
+  if(!COMBAT || combatOver()) return;
+  // Frugal Ledger rewards ending a turn with Energy still unspent — checked
+  // BEFORE the hand is discarded, since it cares about your energy total,
+  // not your cards
+  if(COMBAT.player.energyToBlock && COMBAT.player.energy>0){
+    COMBAT.player.block += COMBAT.player.energy * COMBAT.player.energyToBlock;
+    flashAnim(playerPortraitEl(), 'blocking', 320);
+    log(`Frugal Ledger converts ${COMBAT.player.energy} unspent Energy into Block.`);
+  }
+  COMBAT.selectedCard = null;
+  COMBAT.discardPile.push(...COMBAT.hand); COMBAT.hand=[];
+  enemyTurn();
+}
+function enemyTurn(){
+  COMBAT.enemies.forEach(e=>{
+    if(e.dead) return;
+    // Enrage: crossing the HP threshold swaps in an entirely different
+    // pattern — a boss-exclusive "phase two" rather than just a bigger
+    // number. Checked first, before anything else this turn, so the very
+    // next move already comes from the new pattern.
+    if(e.enragePattern && !e.enraged && e.hp <= e.maxHp*0.5){
+      e.enraged = true;
+      e.pattern = e.enragePattern;
+      e.intentIdx = 0;
+      log(`${e.name} enters a rage!`);
+      flashAnim(enemyPortraitEl(COMBAT.enemies.indexOf(e)), 'hit', 400);
+    }
+    // Block, like the player's, expires at the start of its owner's own
+    // next turn — reset here, BEFORE this turn's intent runs, so a "Defend"
+    // intent sets a fresh block value instead of stacking with last round's.
+    e.block = 0;
+    // poison ticks at the start of the enemy's own action
+    if(e.poison>0){ e.hp-=e.poison; e.poison--; spawnParticles(enemyPortraitEl(COMBAT.enemies.indexOf(e)), '#7dcf5a', 5); if(e.hp<=0) killEnemy(COMBAT, e, `${e.name} succumbs to poison.`); }
+    if(e.dead) return;
+    const intent = e.pattern[e.intentIdx];
+    if(intent.t==='atk') dealDamageToPlayer(COMBAT, intent.v, e);
+    else if(intent.t==='def') e.block += intent.v;
+    else if(intent.t==='heal') e.hp = Math.min(e.maxHp, e.hp+intent.v);
+    else if(intent.t==='deb'){
+      if(intent.kind==='weak') COMBAT.player.weak=(COMBAT.player.weak||0)+intent.v;
+      else if(intent.kind==='poison') COMBAT.player.poison=(COMBAT.player.poison||0)+intent.v;
+      else COMBAT.player.vulnerable=(COMBAT.player.vulnerable||0)+intent.v;
+    }
+    if(e.weak>0) e.weak--; // decay debuffs on the enemy at end of its own action
+    if(e.vulnerable>0) e.vulnerable--;
+    e.intentIdx = (e.intentIdx+1)%e.pattern.length; // advance to NEXT move (this is what we'll show)
+  });
+  if(combatOver()){ checkCombatEnd(); return; }
+  // start of player's new turn
+  COMBAT.turn++;
+  COMBAT.cardsDiscountedThisTurn = 0;
+  COMBAT.cardsPlayedThisTurn = 0;
+  // Player Poison ticks here too — mirrors exactly how enemy Poison ticks at
+  // the start of THEIR turn, just on the other side of the table. This is
+  // the first thing that ever actually uses COMBAT.player.poison; it existed
+  // as a field before but nothing wrote a nonzero value into it or read it
+  // back, since no enemy could inflict Poison until Bog Witch.
+  if(COMBAT.player.poison>0){
+    COMBAT.player.hp = Math.max(0, COMBAT.player.hp - COMBAT.player.poison);
+    log(`You take ${COMBAT.player.poison} poison damage.`);
+    COMBAT.player.poison--;
+    if(COMBAT.player.hp<=0){
+      if(!attemptDeathSave(COMBAT)){ onDefeat(); return; }
+    }
+  }
+  COMBAT.player.block = (COMBAT.player.relicBlockPerTurn||0) + (COMBAT.player.powerBlock||0);
+  if(COMBAT.player.weak>0) COMBAT.player.weak--;
+  if(COMBAT.player.vulnerable>0) COMBAT.player.vulnerable--;
+  // "Each turn" power effects all live here together, same pattern regardless
+  // of which class granted them (Strength from Demon Form, Energy from Mana
+  // Flow, healing from Undying Pact, an autonomous attacker from Legion of
+  // the Dead) — one place to look, not four.
+  if(COMBAT.player.demonForm>0) COMBAT.player.strength += COMBAT.player.demonForm;
+  if(COMBAT.player.fury>0) COMBAT.player.strength += COMBAT.player.fury; // Warrior: Battle Fury
+  if(COMBAT.player.undyingHeal>0) COMBAT.player.hp = Math.min(COMBAT.player.maxHp, COMBAT.player.hp+COMBAT.player.undyingHeal);
+  if(COMBAT.player.legionDmg>0){
+    const targets = COMBAT.enemies.reduce((a,e,i)=>{ if(!e.dead) a.push(i); return a; },[]);
+    if(targets.length){ const t = targets[Math.floor(Math.random()*targets.length)]; dealDamageToEnemy(COMBAT, t, COMBAT.player.legionDmg); log(`Arcane Echo strikes for ${COMBAT.player.legionDmg}.`); }
+  }
+  COMBAT.player.energy = COMBAT.player.maxEnergy + (COMBAT.player.manaFlow||0);
+  // Adrenal Gland grants Energy again on turns 2 and 3 specifically, then
+  // never again (each flag is consumed on its own turn). This has to run
+  // AFTER the energy reset above, or the reset silently wipes it out.
+  if(COMBAT.player.adrenalTurn2 && COMBAT.turn===2){
+    energy(COMBAT, 1);
+    COMBAT.player.adrenalTurn2 = false;
+  }
+  if(COMBAT.player.adrenalTurn3 && COMBAT.turn===3){
+    energy(COMBAT, 1);
+    COMBAT.player.adrenalTurn3 = false;
+  }
+  draw(COMBAT, 5+(COMBAT.player.extraDraw||0));
+  renderCombat();
+}
+function combatOver(){ return COMBAT.player.hp<=0 || COMBAT.enemies.every(e=>e.dead); }
+function checkCombatEnd(){
+  if(!combatOver()) return;
+  if(COMBAT.player.hp<=0){ onDefeat(); return; }
+  onVictory();
+}
+function onDefeat(){
+  startTrack('normal');
+  showScreen('centerScreen');
+  document.getElementById('centerContent').innerHTML = `
+    <h1 style="color:var(--attack)">You Fell</h1>
+    <p class="sub">Reached Act ${RUN.act}, floor ${RUN.currentNodeId? RUN.map.byId[RUN.currentNodeId].row+1:1} of the Tower with a ${RUN.deck.length}-card deck.</p>
+    <button class="goldbtn" onclick="location.reload()">Return to Title</button>`;
+}
+function onVictory(){
+  startTrack('normal'); // switch back off boss music the instant any fight ends
+  RUN.hp = COMBAT.player.hp;
+  gainGold(COMBAT.goldReward);
+  RUN.relics.forEach(rid=>{ const r=RELICS_DB[rid]; if(r.onVictory) r.onVictory(RUN); });
+  const eliteKill = COMBAT.enemies.some(e=>e.tags && e.tags.elite);
+  const boss = COMBAT.enemies.some(e=>e.tags && e.tags.boss);
+  if(eliteKill){
+    // guaranteed relic from elites, no choice — keeps elites feeling worth the risk
+    const pool = Object.keys(RELICS_DB).filter(id=>!RUN.relics.includes(id) && !RELICS_DB[id].boss);
+    if(pool.length){ const rid = pick(pool); addRelic(rid); COMBAT.eliteRelic = rid; }
+  }
+  if(boss){ showBossVictory(); return; }
+  showReward();
+}
+function showBossVictory(){
+  showScreen('centerScreen');
+  const el = document.getElementById('centerContent');
+  if(RUN.act>=5){
+    el.innerHTML = `<h1 style="color:var(--gold)">The Star Devourer Falls</h1>
+      <p class="sub">You conquered all five Acts of the Tower with a ${RUN.deck.length}-card deck and ${RUN.relics.length} relics.</p>
+      <button class="goldbtn" onclick="location.reload()">Climb Again</button>`;
+    return;
+  }
+  // between-Acts relic draft: this is the big permanent power spike, so it
+  // always offers a real choice rather than an auto-grant like elites get.
+  // If the pool ever runs dry (only 15 relics exist total; a thorough run
+  // can collect most of them by Act 4-5), there'd be nothing to choose from
+  // and, without an explicit way forward, no way to leave this screen at all.
+  const pool = Object.keys(RELICS_DB).filter(id=>!RUN.relics.includes(id));
+  const options = shuffle(pool).slice(0,3);
+  if(options.length===0){
+    el.innerHTML = `<h1 style="color:var(--gold)">Act ${RUN.act} Cleared</h1>
+      <p class="sub">You already carry every relic in the Tower.</p>
+      <button class="goldbtn" onclick="advanceAct()">Descend to Act ${RUN.act+1}</button>`;
+    return;
+  }
+  el.innerHTML = `<h1 style="color:var(--gold)">Act ${RUN.act} Cleared</h1>
+    <p class="sub">Choose a relic before descending into Act ${RUN.act+1}.</p>
+    <div class="rewardCards" id="relicCards"></div>
+    <div class="choiceBtns"><button onclick="advanceAct()">Skip</button></div>`;
+  const wrap = document.getElementById('relicCards');
+  options.forEach(rid=>{
+    const r = RELICS_DB[rid];
+    const d = document.createElement('div'); d.className='relicMedal';
+    d.innerHTML = `<div class="cicon">${r.emoji}</div><div class="cname">${r.name}</div><div class="cdesc">${r.desc}</div>`;
+    d.onclick = ()=>{ addRelic(rid); advanceAct(); };
+    wrap.appendChild(d);
+  });
+}
+function advanceAct(){
+  RUN.act++;
+  RUN.map = generateMap(RUN.act);
+  RUN.currentNodeId = null;
+  showScreen('mapScreen');
+  renderMap();
+}
+
+/* =========================================================================
+   RENDERING
+   ========================================================================= */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  renderHud();
+}
+function renderHud(){
+  document.querySelectorAll('.hud').forEach(h=>{
+    if(!RUN){ h.innerHTML=''; return; }
+    const relicRow = RUN.relics.map(rid=>{const r=RELICS_DB[rid]; return `<span title="${r.name}: ${r.desc}">${r.emoji}</span>`;}).join('');
+    h.innerHTML = `
+      <div class="stat actbadge">Act ${RUN.act}</div>
+      <div class="stat">❤️ <span class="hpbar"><span class="hpfill" style="width:${Math.max(0,(RUN.hp/RUN.maxHp*100))}%"></span></span> ${RUN.hp}/${RUN.maxHp}</div>
+      <div class="stat">💰 ${RUN.gold}</div>
+      <div class="stat">🂠 ${RUN.deck.length} cards</div>
+      ${relicRow?`<div class="relics">${relicRow}</div>`:''}
+      <div class="spacer"></div>
+      <button class="muteBtn" onclick="toggleMute()" title="Toggle music">${MUSIC.muted?'🔇':'🔊'}</button>
+      <button onclick="openDeckModal()">View Deck</button>`;
+  });
+}
+function intentClass(t){ return t==='atk'?'atk':t==='def'?'def':t==='heal'?'heal':'deb'; }
+// The pattern stores the RAW intent value, but what actually lands depends
+// on the enemy's own Weak (they hit for less) and the player's Vulnerable
+// (they take more) — the same math dealDamageToPlayer uses when the hit
+// actually resolves, run here ahead of time purely for display. Showing
+// both the raw and adjusted number (when they differ) also makes it visible
+// *why* the incoming hit changed, instead of just quietly updating a number.
+function intentLabel(intent, enemy){
+  if(intent.t==='atk'){
+    const adjusted = computeDamage(intent.v, false, enemy, COMBAT.player);
+    if(adjusted!==intent.v) return `⚔️ <s class="intentRaw">${intent.v}</s> ${adjusted}`;
+    return `⚔️ ${intent.v}`;
+  }
+  if(intent.t==='def') return `🛡️ ${intent.v}`;
+  if(intent.t==='heal') return `❤️‍🩹 ${intent.v}`;
+  if(intent.kind==='weak') return `💧 Weak ${intent.v}`;
+  if(intent.kind==='poison') return `☠️ Poison ${intent.v}`;
+  return `🎯 Vuln ${intent.v}`;
+}
+function renderCombat(){
+  if(!COMBAT) return;
+  renderHud();
+  const er = document.getElementById('enemyRow');
+  er.innerHTML='';
+  COMBAT.enemies.forEach((e,i)=>{
+    const div = document.createElement('div');
+    div.className = 'enemy'+(e.dead?' dead':'')+((!e.dead && COMBAT.selectedCard!==null)?' targetable':'');
+    div.dataset.idx = i;
+    const intent = e.pattern[e.intentIdx];
+    const statuses = [];
+    if(e.poison>0) statuses.push(`☠️${e.poison}`);
+    if(e.weak>0) statuses.push(`💧${e.weak}`);
+    if(e.vulnerable>0) statuses.push(`🎯${e.vulnerable}`);
+    div.innerHTML = `
+      <div class="portrait">${e.emoji}</div>
+      <div class="name">${e.name}</div>
+      <div class="hpbar"><span class="hpfill" style="width:${Math.max(0,e.hp/e.maxHp*100)}%"></span></div>
+      <div class="hptext">${e.hp}/${e.maxHp}${e.block>0?' 🛡'+e.block:''}</div>
+      <div class="statuses">${statuses.join(' ')}</div>
+      <div class="intent ${intentClass(intent.t)}">${intentLabel(intent, e)}</div>`;
+    if(!e.dead) div.onclick = ()=>targetEnemy(i);
+    er.appendChild(div);
+  });
+  document.getElementById('log').innerHTML = COMBAT.logLines.map(l=>`<div>${l}</div>`).join('');
+  const prompt = document.getElementById('targetPrompt');
+  if(COMBAT.selectedCard!==null){
+    prompt.textContent = `Choose a target for ${CARDS_DB[COMBAT.hand[COMBAT.selectedCard]].name} (click again to cancel)`;
+    prompt.classList.add('active');
+  } else {
+    prompt.classList.remove('active');
+  }
+
+  const p = COMBAT.player;
+  const charDef = CHARACTERS[RUN.charId];
+  document.getElementById('playerBar').innerHTML = `
+    <div class="medallion playerPortrait" style="--accent:${CLASS_ACCENT[RUN.charId]||'var(--gold-dim)'}">${charDef.emoji}</div>
+    <div class="pstat">❤️<span class="v">${p.hp}</span></div>
+    <div class="pstat">🛡️<span class="v">${p.block}</span></div>
+    <div class="pstat">⚡<span class="v">${p.energy}/${p.maxEnergy}</span></div>
+    ${p.strength?`<div class="pstat">💪<span class="v">${p.strength}</span></div>`:''}
+    ${p.poison?`<div class="pstat">☠️<span class="v">${p.poison}</span></div>`:''}
+    ${p.weak?`<div class="pstat">💧<span class="v">${p.weak}</span></div>`:''}
+    ${p.vulnerable?`<div class="pstat">🎯<span class="v">${p.vulnerable}</span></div>`:''}
+    ${p.thorns?`<div class="pstat">🌵<span class="v">${scaleDmg(p.thorns)}</span></div>`:''}
+    ${p.ward?`<div class="pstat wardStat">🔮<span class="v">${p.ward}</span></div>`:''}
+    <button class="pilebtn" onclick="showPile('draw')">Draw ${COMBAT.drawPile.length}</button>
+    <button class="pilebtn" onclick="showPile('discard')">Discard ${COMBAT.discardPile.length}</button>
+    <button class="pilebtn" onclick="showPile('exhaust')">Exhaust ${COMBAT.exhaustPile.length}</button>
+    <button id="endTurnBtn" onclick="endPlayerTurn()">End Turn</button>`;
+
+  const hand = document.getElementById('hand');
+  hand.innerHTML='';
+  COMBAT.hand.forEach((cid,i)=>{
+    const c = CARDS_DB[cid];
+    const playable = cardCanPlay(c);
+    const div = document.createElement('div');
+    div.className = `card ${c.type}`+tierClass(cid)+(playable?'':' unplayable')+(COMBAT.selectedCard===i?' selected':'');
+    div.style.animationDelay = (i*0.04)+'s';
+    div.innerHTML = cardInnerHTML(c, cid, {live:true});
+    div.onclick = ()=>selectCard(i);
+    hand.appendChild(div);
+  });
+  fitHand(hand);
+}
+// Cards keep their size but overlap more as the hand grows, so a big hand
+// (Wizard draws 9) always fits the screen and every card stays reachable —
+// hovering lifts a card to the front.
+function fitHand(hand){
+  const n = hand.children.length, avail = hand.clientWidth - 20, w = 132;
+  let overlap = 16;
+  if(n>1 && avail>0) overlap = Math.max(16, Math.min(w/2-12, (n*w - avail)/(2*(n-1))));
+  for(const c of hand.children) c.style.margin = `0 -${overlap}px`;
+}
+window.addEventListener('resize', ()=>{ const h=document.getElementById('hand'); if(h && COMBAT) fitHand(h); });
+function showPile(which){
+  const pile = which==='draw'?COMBAT.drawPile:which==='discard'?COMBAT.discardPile:COMBAT.exhaustPile;
+  openDeckModal(pile, which[0].toUpperCase()+which.slice(1)+' Pile');
+}
+
+/* ---------------- Reward / Rest / Event / Shop / Treasure ---------------- */
+function showReward(){
+  showScreen('centerScreen');
+  const c = CHARACTERS[RUN.charId];
+  const options = pickRewardCards(c,3);
+  const el = document.getElementById('centerContent');
+  const relicNote = COMBAT.eliteRelic ? `<p class="sub" style="color:var(--gold)">Elite defeated — you found ${RELICS_DB[COMBAT.eliteRelic].emoji} ${RELICS_DB[COMBAT.eliteRelic].name}!</p>` : '';
+  el.innerHTML = `<h2>Victory</h2><p class="sub">+${COMBAT.goldReward} gold. Choose a card to add to your deck.</p>${relicNote}
+    <div class="rewardCards" id="rewardCards"></div>
+    <div class="choiceBtns"><button onclick="finishNode()">Skip</button></div>`;
+  const wrap = document.getElementById('rewardCards');
+  options.forEach(cid=>{
+    const card=CARDS_DB[cid];
+    const d=document.createElement('div');
+    d.className=`card ${card.type}`+tierClass(cid);
+    d.style.margin='0';
+    d.innerHTML = cardInnerHTML(card, cid, {showRarity:true});
+    d.onclick = ()=>{ addCardToDeck(cid); finishNode(); };
+    wrap.appendChild(d);
+  });
+}
+function pickRewardCards(c,n){
+  const weighted=[];
+  c.pool.forEach(id=>{const card=CARDS_DB[id]; const w=card.rarity==='common'?5:card.rarity==='uncommon'?3:1; for(let i=0;i<w;i++) weighted.push(id);});
+  const chosen=new Set();
+  while(chosen.size<n && chosen.size<c.pool.length){ chosen.add(weighted[Math.floor(Math.random()*weighted.length)]); }
+  return [...chosen];
+}
+function showTreasure(){
+  showScreen('centerScreen');
+  const el = document.getElementById('centerContent');
+  const chestArt = `<div class="treasureChest"><div class="chestLid"></div><div class="chestBody"><div class="chestLock"></div></div></div>`;
+  const relicPool = Object.keys(RELICS_DB).filter(id=>!RUN.relics.includes(id) && !RELICS_DB[id].boss);
+  const relicRoll = relicPool.length && Math.random()<0.4;
+  if(relicRoll){
+    const rid = pick(relicPool);
+    addRelic(rid);
+    const r = RELICS_DB[rid];
+    el.innerHTML = `${chestArt}<h2>Treasure</h2><p class="sub">The lid creaks open — inside, a relic.</p>
+      <div class="rewardCards"><div class="relicMedal"><div class="cicon">${r.emoji}</div>
+        <div class="cname">${r.name}</div><div class="cdesc">${r.desc}</div></div></div>
+      <button class="goldbtn" onclick="finishNode()">Continue</button>`;
+  } else {
+    const amt = 40 + Math.floor(Math.random()*30); // 40-69, well above the old flat 15
+    gainGold(amt);
+    el.innerHTML = `${chestArt}<h2>Treasure</h2><p class="sub">The lid creaks open — a pile of ${amt} gold spills out.</p>
+      <button class="goldbtn" onclick="finishNode()">Continue</button>`;
+  }
+}
+function showRest(){
+  showScreen('centerScreen');
+  const el = document.getElementById('centerContent');
+  el.innerHTML = `<h2>🏕 Rest Site</h2><p class="sub">Recover before the climb continues.</p>
+    <div class="choiceBtns">
+      <button class="goldbtn" onclick="doRestHeal()">Rest — heal ${Math.floor(RUN.maxHp*0.3)} HP</button>
+      <button class="goldbtn" onclick="doRestUpgrade()">Meditate — upgrade up to ${REST_UPGRADES} cards</button>
+    </div>`;
+}
+function doRestHeal(){ RUN.hp = Math.min(RUN.maxHp, RUN.hp+Math.floor(RUN.maxHp*0.3)); finishNode(); }
+// How many cards one Meditate at a rest site can upgrade.
+const REST_UPGRADES = 2;
+function doRestUpgrade(){
+  const el = document.getElementById('centerContent');
+  const upgradesLeft = REST_UPGRADES - (RUN.restUpgradesUsed||0);
+  // Group by current card id and show "N left to upgrade" per group. Each
+  // deck entry is its own {uid,id} object, so upgrading one copy of Strike
+  // just flips THAT entry's id to 'w_strike_plus' — the other four copies
+  // are untouched and still show up here as upgradable on a later visit.
+  const groups = {};
+  RUN.deck.forEach(entry=>{ (groups[entry.id]=groups[entry.id]||[]).push(entry); });
+  const doneLabel = (RUN.restUpgradesUsed||0)>0 ? 'Done' : 'Skip';
+  el.innerHTML = `<h2>Choose a card to upgrade</h2><p class="sub">${upgradesLeft} upgrade${upgradesLeft===1?'':'s'} remaining at this rest site.</p><div class="rewardCards" id="upCards"></div>
+    <div class="choiceBtns"><button onclick="finishRestUpgrade()">${doneLabel}</button></div>`;
+  const wrap = document.getElementById('upCards');
+  Object.keys(groups).forEach(cid=>{
+    const card=CARDS_DB[cid];
+    const hasUpgrade = !!CARDS_DB[cid+'_plus'];
+    const count = groups[cid].length;
+    const d=document.createElement('div'); d.className=`card ${card.type}`+tierClass(cid); d.style.margin='0';
+    d.innerHTML = cardInnerHTML(card, cid, {nameSuffix: count>1?' ×'+count:''});
+    if(hasUpgrade){ d.onclick = ()=>{ previewUpgrade(groups[cid][0].uid); }; }
+    else d.style.opacity=0.4;
+    wrap.appendChild(d);
+  });
+}
+function finishRestUpgrade(){ RUN.restUpgradesUsed = 0; finishNode(); }
+// Clicking a card no longer commits the upgrade immediately — it opens a
+// before/after comparison so the exact numbers changing (and any cost cut)
+// are visible up front, with a real chance to back out before spending the
+// rest-site visit on it.
+function previewUpgrade(uid){
+  const entry = RUN.deck.find(e=>e.uid===uid);
+  if(!entry) return;
+  const fromId = entry.id;
+  const toId = fromId+'_plus';
+  const from = CARDS_DB[fromId], to = CARDS_DB[toId];
+  if(!to) return;
+  const el = document.getElementById('centerContent');
+  const costNote = to.cost < from.cost
+    ? `<div class="costDelta">Cost ${from.cost} → ${to.cost}</div>` : '';
+  el.innerHTML = `<h2>Upgrade Preview</h2><p class="sub">See exactly what changes before you commit.</p>
+    <div class="upgradePreview">
+      <div class="upgradeCol"><div class="eyebrow">Before</div><div id="beforeCard"></div></div>
+      <div class="upgradeArrow">➜</div>
+      <div class="upgradeCol"><div class="eyebrow">After</div><div id="afterCard"></div>${costNote}</div>
+    </div>
+    <div class="choiceBtns">
+      <button class="goldbtn" onclick="confirmUpgrade(${uid})">Confirm Upgrade</button>
+      <button onclick="doRestUpgrade()">Back</button>
+    </div>`;
+  const renderPreviewCard = (containerId, cardDef, cid) => {
+    const box = document.getElementById(containerId);
+    const d = document.createElement('div'); d.className=`card ${cardDef.type}`+tierClass(cid); d.style.margin='0';
+    d.innerHTML = cardInnerHTML(cardDef, cid);
+    box.appendChild(d);
+  };
+  renderPreviewCard('beforeCard', from, fromId);
+  renderPreviewCard('afterCard', to, toId);
+}
+function confirmUpgrade(uid){
+  upgradeCard(uid);
+  RUN.restUpgradesUsed = (RUN.restUpgradesUsed||0)+1;
+  // A rest site buys up to REST_UPGRADES upgrades. Stop automatically once
+  // the last one is spent; the player can also leave early via the Done
+  // button doRestUpgrade shows once at least one upgrade has been used.
+  if((RUN.restUpgradesUsed||0) < REST_UPGRADES) doRestUpgrade();
+  else finishRestUpgrade();
+}
+function upgradeCard(uid){
+  const entry = RUN.deck.find(e=>e.uid===uid);
+  if(!entry) return;
+  const upId = entry.id+'_plus';
+  if(CARDS_DB[upId]) entry.id = upId; // already-upgraded ("+") entries have no further upgrade
+}
+function showEvent(){
+  showScreen('centerScreen');
+  const events = [
+    {title:'A Shrine of Bones', text:'Offer blood for power, or leave it be.',
+      choices:[
+        {label:'Offer 8 HP → gain 3 Strength (permanent)', act:()=>{RUN.hp=Math.max(1,RUN.hp-8); addPermanentStrength(3);}},
+        {label:'Leave it', act:()=>{}}]},
+    {title:'Wandering Merchant', text:'A hooded figure offers a trade.',
+      choices:[
+        {label:'Pay 20 gold → remove a card from your deck', cost:20, act:()=>{ RUN.gold-=20; renderHud(); eventRemoveCard(); return true; }},
+        {label:'Walk away', act:()=>{}}]},
+    {title:'Ancient Cache', text:'A sealed vault, humming faintly.',
+      choices:[
+        {label:'Force it open (risk 10 HP) → 30 gold', act:()=>{RUN.hp=Math.max(1,RUN.hp-10); gainGold(30);}},
+        {label:'Leave it sealed', act:()=>{}}]},
+    {title:'Wounded Traveler', text:'They ask for aid.',
+      choices:[
+        {label:'Share supplies → heal 12 HP', act:()=>{RUN.hp=Math.min(RUN.maxHp,RUN.hp+12);}},
+        {label:'Take their gold instead → +15 gold', act:()=>{gainGold(15);}}]},
+    {title:'Strange Market', text:'A peddler with an eye for the arcane offers you a trinket.',
+      choices:[
+        {label:'Pay 40 gold → gain a relic', cost:40, act:()=>{
+          RUN.gold-=40; renderHud();
+          const pool = Object.keys(RELICS_DB).filter(id=>!RUN.relics.includes(id) && !RELICS_DB[id].boss);
+          if(pool.length) addRelic(pick(pool));
+        }},
+        {label:'Walk away', act:()=>{}}]},
+    {title:'Cursed Altar', text:'An altar hums with dark energy, hungry for a price.',
+      choices:[
+        {label:'Sacrifice 10 HP → gain a random card', act:()=>{
+          RUN.hp=Math.max(1,RUN.hp-10);
+          addCardToDeck(pick(CHARACTERS[RUN.charId].pool));
+        }},
+        {label:'Leave it be', act:()=>{}}]},
+    {title:'Old Trainer', text:'A retired warrior offers to train you, for a price.',
+      choices:[
+        {label:'Pay 25 gold → +6 Max HP', cost:25, act:()=>{ RUN.gold-=25; renderHud(); RUN.maxHp+=6; RUN.hp+=6; }},
+        {label:'Politely decline', act:()=>{}}]},
+    {title:'Fork in the Road', text:'Two paths — one well-trodden, one overgrown and dark.',
+      choices:[
+        {label:'Take the safe path → +15 gold', act:()=>{gainGold(15);}},
+        {label:'Take the risky path (lose 6 HP) → gain a relic', act:()=>{
+          RUN.hp=Math.max(1,RUN.hp-6);
+          const pool = Object.keys(RELICS_DB).filter(id=>!RUN.relics.includes(id) && !RELICS_DB[id].boss);
+          if(pool.length) addRelic(pick(pool));
+        }}]},
+    {title:'Weeping Statue', text:"The statue's tears glow faintly in the dark.",
+      choices:[
+        {label:'Drink the tears → heal 15 HP', act:()=>{RUN.hp=Math.min(RUN.maxHp,RUN.hp+15);}},
+        {label:'Leave a coin instead → +10 gold', act:()=>{gainGold(10);}}]},
+    {title:'Abandoned Camp', text:'Signs of a hasty departure. Something may have been left behind.',
+      choices:[
+        {label:'Search the camp → +20 gold', act:()=>{gainGold(20);}},
+        {label:'Search carefully (risk 5 HP) → gain a random card', act:()=>{
+          RUN.hp=Math.max(1,RUN.hp-5);
+          addCardToDeck(pick(CHARACTERS[RUN.charId].pool));
+        }}]},
+    {title:'Blessing Circle', text:'Faint runes pulse in a ring on the ground.',
+      choices:[
+        {label:'Step inside → remove a card from your deck, free', act:()=>{ eventRemoveCard(); return true; }},
+        {label:'Walk around', act:()=>{}}]},
+  ];
+  const ev = events[Math.floor(Math.random()*events.length)];
+  const el = document.getElementById('centerContent');
+  el.innerHTML = `<div class="eventBox"><h2>❓ ${ev.title}</h2><p class="sub">${ev.text}</p>
+    <div class="choiceBtns" id="evtChoices"></div></div>`;
+  const wrap = document.getElementById('evtChoices');
+  ev.choices.forEach(ch=>{
+    const b=document.createElement('button'); b.className='goldbtn'; b.textContent=ch.label;
+    if(ch.cost){ b.disabled = RUN.gold < ch.cost; }
+    b.onclick=()=>{ const held = ch.act(); if(!held) finishNode(); };
+    wrap.appendChild(b);
+  });
+}
+function addPermanentStrength(n){ RUN.permStrength=(RUN.permStrength||0)+n; }
+function eventRemoveCard(){
+  const el = document.getElementById('centerContent');
+  // Emptying the deck entirely would soft-lock the next fight (nothing to
+  // draw, nothing to reshuffle from), so removal stops one card short of that.
+  if(RUN.deck.length<=1){
+    el.innerHTML = `<h2>Choose a card to remove</h2><p class="sub">Your deck is too thin to thin any further.</p>
+      <div class="choiceBtns"><button onclick="finishNode()">Continue</button></div>`;
+    return;
+  }
+  const uniqueIds=[...new Set(RUN.deck.map(e=>e.id))];
+  el.innerHTML = `<h2>Choose a card to remove</h2><div class="rewardCards" id="rmCards"></div>`;
+  const wrap = document.getElementById('rmCards');
+  uniqueIds.forEach(cid=>{
+    const card=CARDS_DB[cid];
+    const d=document.createElement('div'); d.className=`card ${card.type}`+tierClass(cid); d.style.margin='0';
+    d.innerHTML = cardInnerHTML(card, cid);
+    d.onclick = ()=>{ const idx=RUN.deck.findIndex(e=>e.id===cid); if(idx>=0) RUN.deck.splice(idx,1); finishNode(); };
+    wrap.appendChild(d);
+  });
+}
+function showShop(){
+  showScreen('centerScreen');
+  const c = CHARACTERS[RUN.charId];
+  const offers = pickRewardCards(c,5);
+  const markup = RUN.shopMarkup||1;
+  const el = document.getElementById('centerContent');
+  el.innerHTML = `<h2>💰 Shop</h2><p class="sub">Gold: <span id="shopGoldText">${RUN.gold}</span></p><div class="shopGrid" id="shopGrid"></div>
+    <div class="choiceBtns"><button onclick="finishNode()">Leave Shop</button></div>`;
+  const wrap = document.getElementById('shopGrid');
+  offers.forEach(cid=>{
+    const card=CARDS_DB[cid];
+    const price = Math.round((card.rarity==='common'?35:card.rarity==='uncommon'?60:95)*markup);
+    const box=document.createElement('div'); box.className='shopItem';
+    const d=document.createElement('div'); d.className=`card ${card.type}`+tierClass(cid); d.style.margin='0';
+    d.innerHTML = cardInnerHTML(card, cid, {showRarity:true});
+    const buyBtn=document.createElement('button'); buyBtn.className='goldbtn'; buyBtn.textContent=`Buy — ${price}g`;
+    buyBtn.dataset.price = price;
+    buyBtn.disabled = RUN.gold<price;
+    buyBtn.onclick=()=>{ if(RUN.gold>=price){ RUN.gold-=price; addCardToDeck(cid); buyBtn.disabled=true; buyBtn.textContent='Sold'; refreshShopUI(); } };
+    box.appendChild(d); box.appendChild(buyBtn); wrap.appendChild(box);
+  });
+  const relicPool = Object.keys(RELICS_DB).filter(id=>!RUN.relics.includes(id) && !RELICS_DB[id].boss);
+  shuffle(relicPool).slice(0,2).forEach(rid=>{
+    const r = RELICS_DB[rid];
+    const price = Math.round(80*markup);
+    const box=document.createElement('div'); box.className='shopItem';
+    const d=document.createElement('div'); d.className='relicMedal';
+    d.innerHTML = `<div class="cicon">${r.emoji}</div><div class="cname">${r.name}</div><div class="cdesc">${r.desc}</div>`;
+    const buyBtn=document.createElement('button'); buyBtn.className='goldbtn'; buyBtn.textContent=`Buy — ${price}g`;
+    buyBtn.dataset.price = price;
+    buyBtn.disabled = RUN.gold<price;
+    buyBtn.onclick=()=>{ if(RUN.gold>=price){ RUN.gold-=price; addRelic(rid); buyBtn.disabled=true; buyBtn.textContent='Sold'; refreshShopUI(); } };
+    box.appendChild(d); box.appendChild(buyBtn); wrap.appendChild(box);
+  });
+  // A guaranteed deck-thinning option — previously "remove a card" only ever
+  // showed up as a lucky roll on the Wandering Merchant event, so a run
+  // could go the whole climb without ever seeing it. The shop is the right
+  // place for a service you can actually plan around.
+  if(RUN.deck.length>1){
+    const removePrice = Math.round(75*markup);
+    const box=document.createElement('div'); box.className='shopItem';
+    const d=document.createElement('div'); d.className='relicMedal';
+    d.innerHTML = `<div class="cicon">🗑️</div><div class="cname">Remove a Card</div><div class="cdesc">Permanently remove one card from your deck.</div>`;
+    const buyBtn=document.createElement('button'); buyBtn.className='goldbtn'; buyBtn.textContent=`Buy — ${removePrice}g`;
+    buyBtn.dataset.price = removePrice;
+    buyBtn.disabled = RUN.gold<removePrice;
+    buyBtn.onclick=()=>{ if(RUN.gold>=removePrice){ RUN.gold-=removePrice; eventRemoveCard(); } };
+    box.appendChild(d); box.appendChild(buyBtn); wrap.appendChild(box);
+  }
+}
+// Buying something changes RUN.gold but doesn't navigate anywhere, so nothing
+// would otherwise re-check it: the shop's own gold readout, the persistent
+// HUD readout, and every OTHER still-for-sale button's afford-check were all
+// computed once at render time and then went stale the moment gold changed.
+// A stale "enabled" button doesn't error when clicked (the onclick still
+// guards on live gold) — it just silently does nothing, which is exactly
+// what a money glitch looks like from the outside.
+function refreshShopUI(){
+  const goldText = document.getElementById('shopGoldText');
+  if(goldText) goldText.textContent = RUN.gold;
+  document.querySelectorAll('#shopGrid button.goldbtn').forEach(btn=>{
+    if(btn.textContent==='Sold') return;
+    btn.disabled = RUN.gold < parseInt(btn.dataset.price,10);
+  });
+  renderHud();
+}
+function finishNode(){ showScreen('mapScreen'); renderMap(); }
+
+/* ---------------- deck modal ---------------- */
+function openDeckModal(customList, title){
+  // RUN.deck holds {uid,id} objects (each copy tracks its own upgrade state);
+  // combat piles hold plain id strings. Normalize both to a flat id list here
+  // so the rest of this function doesn't care which one it was given.
+  const raw = customList || RUN.deck;
+  const list = raw.map(x=> typeof x==='string' ? x : x.id);
+  document.getElementById('deckModalTitle').textContent = title || `Your Deck (${list.length})`;
+  const wrap = document.getElementById('deckModalCards');
+  wrap.innerHTML='';
+  const counts = {};
+  list.forEach(id=>counts[id]=(counts[id]||0)+1);
+  Object.keys(counts).forEach(cid=>{
+    const card = CARDS_DB[cid];
+    const d=document.createElement('div'); d.className=`card ${card.type}`+tierClass(cid); d.style.margin='0';
+    d.innerHTML = cardInnerHTML(card, cid, {nameSuffix: counts[cid]>1?' ×'+counts[cid]:''});
+    wrap.appendChild(d);
+  });
+  document.getElementById('deckModal').classList.add('active');
+}
+function closeDeckModal(){ document.getElementById('deckModal').classList.remove('active'); }
+
+/* ---------------- boot: character select ---------------- */
+/* =========================================================================
+   MUSIC — two procedurally-generated loops (no audio files, self-contained).
+   A small lookahead scheduler (the standard Web Audio timing pattern: poll
+   frequently, but always schedule notes slightly into the future via
+   AudioContext time rather than JS timer time) drives two tracks built from
+   plain note-name step sequences: a slow minor-key ambient loop for
+   exploring/regular fights, and a faster, driving one with a percussion
+   pulse for boss fights. Everything degrades silently if Web Audio isn't
+   available (older browsers, or this file's own automated tests) rather
+   than breaking the game.
+   ========================================================================= */
+const MUSIC = {
+  ctx: null, master: null, muted: false,
+  track: null, step: 0, nextTime: 0, timer: null, bpm: 76,
+};
+function noteFreq(name){
+  if(!name) return null;
+  const idx = {C:-9,'C#':-8,D:-7,'D#':-6,E:-5,F:-4,'F#':-3,G:-2,'G#':-1,A:0,'A#':1,B:2};
+  const m = name.match(/^([A-G]#?)(\d)$/);
+  if(!m) return null;
+  const semis = idx[m[1]] + (parseInt(m[2],10)-4)*12;
+  return 440 * Math.pow(2, semis/12);
+}
+// D natural minor bass ostinato + arpeggiated lead, slow and sparse
+const TRACK_NORMAL = {
+  bpm: 76,
+  bass: [['D2',4],['A2',4],['D2',4],['F2',4], ['D2',4],['C3',4],['A2',4],['G2',4]],
+  lead: [['D4',2],['F4',2],['A4',2],['F4',2], ['D4',2],['E4',2],['F4',2],['D4',2],
+         ['C4',2],['D4',2],['F4',2],['A4',2], ['G4',2],['F4',2],['D4',2],[null,2]],
+  perc: null,
+};
+// Faster, driving D-phrygian-leaning line with a percussion pulse for bosses
+const TRACK_BOSS = {
+  bpm: 140,
+  bass: [['D2',1],['D2',1],['D2',1],['D2',1], ['A1',1],['A1',1],['A1',1],['A1',1],
+         ['D2',1],['D2',1],['F2',1],['F2',1], ['C2',1],['C2',1],['A1',1],['A1',1]],
+  lead: [['D5',1],[null,1],['F5',1],[null,1], ['Eb5',1],[null,1],['D5',1],[null,1],
+         ['A4',1],[null,1],['C5',1],[null,1], ['D5',1],['F5',1],['Eb5',1],['D5',1]],
+  perc: [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,1],
+};
+function initAudio(){
+  if(MUSIC.ctx && MUSIC.master) return true;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    const ctx = new AC();
+    const master = ctx.createGain();
+    master.gain.value = MUSIC.muted ? 0 : 0.22;
+    master.connect(ctx.destination);
+    MUSIC.ctx = ctx; MUSIC.master = master; // assigned together, never partially
+    return true;
+  }catch(e){ return false; }
+}
+function playTone(freq, startTime, dur, wave, peakGain){
+  const ctx = MUSIC.ctx;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = wave; osc.frequency.value = freq;
+  osc.connect(gain); gain.connect(MUSIC.master);
+  // short attack/release envelope so notes don't click in/out
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.03);
+  gain.gain.linearRampToValueAtTime(0, startTime + dur*0.95);
+  osc.start(startTime); osc.stop(startTime + dur);
+}
+function playPerc(startTime){
+  const ctx = MUSIC.ctx;
+  const buf = ctx.createBuffer(1, ctx.sampleRate*0.06, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i] = (Math.random()*2-1) * (1 - i/data.length);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const filt = ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=1800;
+  const gain = ctx.createGain(); gain.gain.value = 0.35;
+  src.connect(filt); filt.connect(gain); gain.connect(MUSIC.master);
+  src.start(startTime);
+}
+function scheduleStep(){
+  const t = MUSIC.track;
+  const beatSec = 60/t.bpm/2; // each step is an 8th note
+  while(MUSIC.nextTime < MUSIC.ctx.currentTime + 0.15){
+    const i = MUSIC.step % t.lead.length;
+    const [bn,bd] = t.bass[i % t.bass.length];
+    const [ln,ld] = t.lead[i % t.lead.length];
+    const bf = noteFreq(bn), lf = noteFreq(ln);
+    if(bf && i % t.bass.length === (MUSIC.step % t.bass.length)) playTone(bf, MUSIC.nextTime, beatSec*bd*0.98, 'triangle', 0.5);
+    if(lf) playTone(lf, MUSIC.nextTime, beatSec*ld*0.9, 'sine', 0.28);
+    if(t.perc && t.perc[i % t.perc.length]) playPerc(MUSIC.nextTime);
+    MUSIC.nextTime += beatSec;
+    MUSIC.step++;
+  }
+}
+function startTrack(which){
+  if(MUSIC.muted) { MUSIC.track = which==='boss'?TRACK_BOSS:TRACK_NORMAL; return; }
+  if(!initAudio()) return;
+  if(MUSIC.ctx.state==='suspended') MUSIC.ctx.resume();
+  const wanted = which==='boss' ? TRACK_BOSS : TRACK_NORMAL;
+  if(MUSIC.track===wanted && MUSIC.timer) return; // already playing this one
+  MUSIC.track = wanted;
+  MUSIC.step = 0;
+  MUSIC.nextTime = MUSIC.ctx.currentTime + 0.05;
+  if(MUSIC.timer) clearInterval(MUSIC.timer);
+  MUSIC.timer = setInterval(scheduleStep, 50);
+}
+function toggleMute(){
+  MUSIC.muted = !MUSIC.muted;
+  if(MUSIC.master) MUSIC.master.gain.setTargetAtTime(MUSIC.muted?0:0.22, MUSIC.ctx.currentTime, 0.05);
+  if(!MUSIC.muted && MUSIC.track) startTrack(MUSIC.track===TRACK_BOSS?'boss':'normal');
+  document.querySelectorAll('.muteBtn').forEach(btn=>{ btn.textContent = MUSIC.muted ? '🔇' : '🔊'; });
+}
+
+function renderCharPicker(){
+  const wrap = document.getElementById('charPicker');
+  Object.values(CHARACTERS).forEach(c=>{
+    const d=document.createElement('div'); d.className='charCard';
+    d.style.setProperty('--accent', CLASS_ACCENT[c.id]||'var(--gold-dim)');
+    d.innerHTML = `<div class="medallion">${c.emoji}</div><h3>${c.name}</h3><div class="stat">${c.maxHp} HP</div><p class="sub">${c.desc}</p>
+      <div class="deckPreview">Starting deck: ${summarizeDeck(c.startDeck)}</div>
+      <button class="goldbtn">Begin the Climb</button>`;
+    d.querySelector('button').onclick = ()=>newRun(c.id);
+    wrap.appendChild(d);
+  });
+}
+function summarizeDeck(deck){
+  const counts={}; deck.forEach(id=>counts[id]=(counts[id]||0)+1);
+  return Object.entries(counts).map(([id,n])=>`${CARDS_DB[id].name}${n>1?' x'+n:''}`).join(', ');
+}
+renderCharPicker();
+</script>
+</body>
+</html>
