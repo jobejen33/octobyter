@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shores of Lethe</title>
+<meta name="claude:search" content="Shores of Lethe is a 3D survival adventure game set in ancient Arcadia, played in the browser like Valheim but with Greek mythology. Players gather, craft, build a house, hunt, catch the golden hind of Artemis and fight the Calydonian Boar, alone or in private online co-op for up to four. Low-poly Mediterranean landscape, day and night, black and terracotta Greek pottery style menus.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="The game"></canvas>
+<div id="tags"></div>
+<div id="nums"></div>
+<div id="vig"></div>
+
+<div id="hud" hidden>
+  <section id="goal"><h2></h2><ul></ul></section>
+  <section id="corner"><canvas id="mini" width="176" height="176" aria-label="Map of the land around you"></canvas><p id="clock"></p></section>
+  <div id="boss" hidden><b>The Calydonian Boar</b><i><u></u></i></div>
+  <div id="cross"></div>
+  <p id="prompt" hidden></p>
+  <ol id="toasts" aria-live="polite"></ol>
+  <section id="body">
+    <div id="fx"></div>
+    <div id="foods"></div>
+    <div class="bar hp"><u></u><span></span></div>
+    <div class="bar st"><u></u></div>
+  </section>
+  <div id="hot"></div>
+  <p id="hint"></p>
+</div>
+<div id="talk" hidden><img alt=""><div><b></b><p></p><small>Press E to go on</small></div></div>
+
+<div id="veil" hidden></div>
+<section class="panel wide" id="inv" hidden>
+  <div class="col"><h2>Backpack</h2><div id="bag" class="grid"></div><p class="tip" id="tip"></p>
+    <h3>Skills</h3><div id="skills"></div></div>
+  <div class="col craft"><h2>Make something</h2><div id="recipes"></div></div>
+</section>
+<section class="panel" id="chest" hidden><h2>Chest</h2><div id="box" class="grid"></div><h2>Backpack</h2><div id="bag2" class="grid"></div><p class="tip">Click a thing, then click where it goes. Hold Shift and click to move it across.</p></section>
+<section class="panel wide" id="buildm" hidden><h2>Build</h2><div id="pieces"></div><p class="tip" id="btip">Walls, floors and roofs need a workbench within 20 paces.</p></section>
+<section class="panel wide" id="map" hidden><h2>Arcadia</h2><canvas id="big" width="720" height="720" aria-label="Map of Arcadia"></canvas><p class="tip">Places appear once you have read about them on a herm, or been there.</p></section>
+<section class="panel wide" id="codex" hidden><h2>What the poets say</h2><div id="entries"></div></section>
+<section class="panel" id="menu" hidden>
+  <h2>Resting</h2><p id="paused"></p>
+  <button data-do="resume">Keep playing</button>
+  <div class="tabs"><button data-tab="friends">Friends</button><button data-tab="keys">Controls</button><button data-tab="set">Settings</button><button data-tab="codexb">Myths</button></div>
+  <div id="t-friends" class="tab">
+    <div id="closed"><p>Open your world so friends can join. They need the code and the password, and you say yes to each person.</p><label>Password <input id="hpw" maxlength="24" autocomplete="off" placeholder="At least 4 letters or numbers"></label><button data-do="host">Open to friends</button><p id="hmsg" class="msg"></p></div>
+    <div id="opened" hidden><p>Give friends this code and your password:</p><p id="code"></p><div id="people"></div><button data-do="unhost">Close to friends</button></div>
+    <div id="guest" hidden><p>You are a guest in a friend's world. It is saved on their computer. Your backpack and skills are saved on yours.</p></div>
+  </div>
+  <div id="t-keys" class="tab" hidden><dl id="keylist"></dl></div>
+  <div id="t-set" class="tab" hidden>
+    <label>Picture <select id="s-gfx"><option value="high">Full, with shadows and grass</option><option value="low">Light, for slower computers</option></select></label>
+    <label>Mouse speed <input type="range" id="s-sens" min="0.3" max="2.5" step="0.1"></label>
+    <label>Sounds <input type="range" id="s-vol" min="0" max="1" step="0.05"></label>
+    <label>Music <input type="range" id="s-mus" min="0" max="1" step="0.05"></label>
+    <label class="chk"><input type="checkbox" id="s-inv"> Turn the up and down mouse direction around</label>
+  </div>
+  <button data-do="backup" id="bk">Save a backup file</button>
+  <button data-do="quit">Save and leave</button><p id="mmsg" class="msg"></p>
+</section>
+<section class="panel" id="dead" hidden><h2>You have fallen</h2><p id="dwhy"></p><button data-do="respawn">Wake up</button></section>
+<section class="panel wide" id="end" hidden><h2>The labor of Artemis is done</h2><p>Arcadia grows small behind you. The wind is good, and somewhere ahead, on the cliffs of Crete, something made of bronze has started walking.</p><dl id="tally"></dl><p>Crete, the labor of Poseidon, is the next area to be built.</p><button data-do="stay">Stay in Arcadia a while</button><button data-do="quit">Save and leave</button></section>
+<section class="panel" id="gate" hidden></section>
+
+<main id="title">
+  <div id="card">
+    <h1>Shores of Lethe</h1>
+    <p id="sub">Survive Arcadia. Finish the labor of Artemis.</p>
+    <div id="main">
+      <div id="worlds"></div>
+      <button data-go="new" class="big">Start a new world</button>
+      <button data-go="join">Join a friend</button>
+      <button data-go="you">Your traveler</button>
+      <button data-go="load">Load a backup file</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="new" class="sub" hidden><h2>A new world</h2><label>Name it <input id="wname" maxlength="24" autocomplete="off"></label><fieldset id="diffs"><legend>How hard should it be?</legend></fieldset><button data-go="start" class="big">Wash ashore</button><button data-go="main">Back</button></div>
+    <div id="join" class="sub" hidden><h2>Join a friend</h2><label>Your name <input id="jname" maxlength="14" autocomplete="off"></label><label>World code <input id="jcode" maxlength="9" autocomplete="off" placeholder="ABCD-2345"></label><label>Password <input id="jpw" maxlength="24" autocomplete="off"></label><button data-go="dojoin" class="big">Ask to join</button><button data-go="main">Back</button></div>
+    <div id="you" class="sub" hidden><h2>Your traveler</h2><label>Name <input id="pname" maxlength="14" autocomplete="off"></label><fieldset><legend>Tunic</legend><div id="l-tunic" class="sw"></div></fieldset><fieldset><legend>Hair</legend><div id="l-hair" class="sw"></div></fieldset><fieldset><legend>Style</legend><div id="l-style" class="pick"></div></fieldset><button data-go="main" class="big">Done</button></div>
+    <p id="tmsg" class="msg" aria-live="polite"></p>
+    <claude-share></claude-share>
+  </div>
+  <p id="touch" hidden>Shores of Lethe needs a keyboard and mouse. Open it on a laptop or desktop.</p>
+</main>
+<p id="load">Raising the hills of Arcadia…</p>
+<script>
+window.onerror = function (m) { var l = document.getElementById('load'); if (l && !window.__ok) l.textContent = 'The game could not start: ' + m + '. Try reloading, or a different browser.'; };
+window.addEventListener('unhandledrejection', function (e) { window.onerror(e.reason && e.reason.message || e.reason); });
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

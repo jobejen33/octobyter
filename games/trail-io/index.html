@@ -35,6 +35,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .swatches button:hover{transform:scale(1.08)}
 .swatches button[aria-checked="true"]{box-shadow:0 0 0 3px var(--ink);transform:scale(1.12)}
 .swatches button:focus-visible{outline:3px solid var(--accent-dk);outline-offset:3px}
+.mini-label{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:-8px}
+.overlay{overflow:auto}
+.diff{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.diff button{font:600 15px var(--display);padding:7px 4px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.diff button:hover{border-color:var(--muted)}
+.diff button[aria-checked="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.diff button:focus-visible{outline:3px solid var(--accent-dk);outline-offset:2px}
 .card h2{margin:0;font:700 30px/1.1 var(--display)}
 .card p{margin:0;color:var(--muted);line-height:1.45;text-wrap:balance}
 .card input{font:600 18px var(--display);padding:10px 12px;border:2px solid var(--line);border-radius:10px;text-align:center;color:var(--ink);background:#fff}
@@ -62,10 +69,14 @@ kbd{font:600 12px var(--body);border:1px solid var(--line);border-bottom-width:2
     <h1>Trail<span>.io</span></h1>
     <p>Teams of two. You and a teammate share one color of land. Loop out and back to claim more, cross a rival's trail to knock them out, and protect each other's trails. Take every last bit of land to win.</p>
     <input id="name" maxlength="12" placeholder="Your name" autocomplete="off">
+    <div class="mini-label">Team color</div>
     <div class="swatches" id="colors" role="radiogroup" aria-label="Your team color"></div>
+    <div class="mini-label">Trail</div>
+    <div class="swatches" id="trails" role="radiogroup" aria-label="Your trail color"></div>
+    <div class="diff" id="diff" role="radiogroup" aria-label="Difficulty"></div>
     <button class="btn" id="play">Play</button>
     <button class="btn ghost" id="newgame" hidden>New game</button>
-    <p class="keys">Point your mouse where you want to go · or use <kbd>WASD</kbd> / arrow keys · drag to steer on a phone · <kbd>Esc</kbd> to pause and change your name or color</p>
+    <p class="keys">Point your mouse where you want to go · or use <kbd>WASD</kbd> / arrow keys · drag to steer on a phone · <kbd>Esc</kbd> to pause and change your name, colors or difficulty</p>
   </div>
 </div>
 <div id="over" class="overlay" hidden>
@@ -93,6 +104,40 @@ const COLOR_NAMES = ['Blue','Red','Green','Pink','Orange','Purple','Teal','Yello
 let teamColors = PALETTE.slice(0, 5), myColor = 0;
 try { myColor = Math.min(PALETTE.length - 1, +localStorage.getItem('tt-color') || 0); } catch (e) {}
 const NTEAMS = 5;
+// your own trail look (just for you): team color, rainbow, or a solid color
+const TRAILS = [
+  { id: 'team', label: 'Team color' },
+  { id: 'rainbow', label: 'Rainbow', css: 'conic-gradient(#ff4d4d,#ffb84d,#fff04d,#5dff6a,#4de4ff,#5a6bff,#d24dff,#ff4d4d)' },
+  { id: '#ffffff', label: 'White' },
+  { id: '#1c2333', label: 'Black' },
+  { id: '#ffcc33', label: 'Gold' },
+  { id: '#7dff3a', label: 'Lime' },
+  { id: '#ff3df2', label: 'Hot pink' },
+  { id: '#ff6a00', label: 'Fire' },
+];
+let myTrail = 'team';
+try { const t = localStorage.getItem('tt-trail'); if (TRAILS.some(x => x.id === t)) myTrail = t; } catch (e) {}
+function setMyTrail() {
+  if (!me) return;
+  me.rainbow = myTrail === 'rainbow';
+  if (myTrail === 'team' || me.rainbow) me.trailC = makePlayer(me.id, me.name, me.team, false).trailC;
+  else me.trailC = `rgba(${shade(myTrail, 0).join(',')},.78)`;
+}
+// difficulty only changes the rival teams' bots; your teammate always plays the same
+const DIFFS = {
+  easy:   { label: 'Easy',   spd: .75, hunt: .2, greed: .6,  r: 9 },
+  medium: { label: 'Medium', spd: 1,   hunt: .6, greed: 1,   r: 14 },
+  // hard: faster, sharper-turning, bolder bots that hunt from far away and go after YOUR team's trails first
+  hard:   { label: 'Hard',   spd: 1.3, hunt: 1, greed: 1.7, r: 32, turn: 1.45, danger: 9, focus: true },
+};
+let diff = 'medium', appliedDiff = null;
+try { const d = localStorage.getItem('tt-diff'); if (DIFFS[d]) diff = d; } catch (e) {}
+const isEnemy = p => p.bot && !(me && p.team === me.team);
+function applyDiff(p) {
+  if (!isEnemy(p)) return;
+  const d = DIFFS[diff]; p.diffSpd = d.spd; p.hunter = Math.random() < d.hunt; p.huntR = d.r;
+  p.diffTurn = d.turn || 1; p.danger = d.danger || 16; p.focusMe = !!d.focus;
+}
 const BOT_NAMES = ['Ava','Bolt','Pip','Juno','Moss','Rex','Kiwi','Zed','Nova','Taco','Orbit','Fig','Dash','Echo','Luna','Sprout'];
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const landC = document.createElement('canvas'), shadeC = document.createElement('canvas');
@@ -138,12 +183,14 @@ function newWorld(withMe) {
   const names = BOT_NAMES.slice().sort(() => Math.random() - .5);
   if (withMe) {
     me = makePlayer(0, document.getElementById('name').value.trim() || 'You', 0, false); players.push(me);
-    if (me.name.toLowerCase() === 'speed') { me.speedMul = 3; setTimeout(() => feed('Speed mode: you and your teammate move 3x as fast!'), 300); }
-    if (me.name.toLowerCase() === 'bod') { me.invincible = true; setTimeout(() => feed('Bod mode: you are invincible!'), 300); }
+    if (['speed', 'speedy bod'].includes(me.name.toLowerCase())) { me.speedMul = 3; setTimeout(() => feed('Speed mode: you and your teammate move 3x as fast!'), 300); }
+    if (['bod', 'speedy bod'].includes(me.name.toLowerCase())) { me.invincible = true; setTimeout(() => feed('Bod mode: you are invincible!'), 300); }
   }
   else me = null;
   while (players.length < NTEAMS * 2) players.push(makePlayer(players.length, names[players.length], players.length >> 1, true));
   if (me && me.speedMul) players[1].speedMul = me.speedMul;
+  setMyTrail();
+  players.forEach(applyDiff); appliedDiff = diff;
   players.forEach(spawn);
 }
 
@@ -180,7 +227,7 @@ function spawn(p) {
   }
   const a = Math.random() * Math.PI * 2;
   Object.assign(p, { x: sx + .5, y: sy + .5, px: sx + .5, py: sy + .5, a, ta: a, alive: true, trailCells: [], path: [], plan: [], planLeft: 0, mode: 'plan', home: null });
-  if (p.bot) p.greed = 60 + Math.random() * 180 | 0;
+  if (p.bot) p.greed = (60 + Math.random() * 180) * (isEnemy(p) ? DIFFS[diff].greed : 1) | 0;
   landDirty = true;
   return true;
 }
@@ -347,21 +394,22 @@ function botThink(p) {
   }
   if (p.trailCells.length) {
     if (p.trailCells.length > p.greed * (p.speedMul ? 1.5 : 1)) p.mode = 'home';
-    for (const o of players) if (o.team !== p.team && o.alive && Math.hypot(o.x - p.x, o.y - p.y) < 16) p.mode = 'home';
+    for (const o of players) if (o.team !== p.team && o.alive && Math.hypot(o.x - p.x, o.y - p.y) < (p.danger || 16)) p.mode = 'home';
     // near the edge with a trail out: head home instead of sliding along the wall where it's easy to get cut
     const edge = 6 * (p.speedMul || 1);
     if (p.x < edge || p.y < edge || p.x > GW - edge || p.y > GH - edge) p.mode = 'home';
   }
   let target = null;
   if (p.hunter && p.mode !== 'home' && ticks % 6 === p.id % 6) {
-    let bd = 1e9;
-    for (let y = Math.max(0, (p.y | 0) - 14); y <= Math.min(GH - 1, (p.y | 0) + 14); y += 2)
-      for (let x = Math.max(0, (p.x | 0) - 14); x <= Math.min(GW - 1, (p.x | 0) + 14); x += 2) {
+    let bd = 1e9; const HR = p.huntR || 14;
+    for (let y = Math.max(0, (p.y | 0) - HR); y <= Math.min(GH - 1, (p.y | 0) + HR); y += 2)
+      for (let x = Math.max(0, (p.x | 0) - HR); x <= Math.min(GW - 1, (p.x | 0) + HR); x += 2) {
         const t = trail[y * GW + x]; if (t < 0 || players[t].team === p.team) continue;
         const d = (x - p.x) ** 2 + (y - p.y) ** 2;
         // a target right beside or behind the bot can't be reached by turning: it would just circle it
         if (d < 36 && Math.abs(wrap(Math.atan2(y - p.y, x - p.x) - p.a)) > 0.9) continue;
-        if (d < bd) { bd = d; target = { x: x + .5, y: y + .5 }; }
+        const dd = p.focusMe && me && players[t].team === me.team ? d * 0.35 : d; // hard bots prefer your team's trail
+        if (dd < bd) { bd = dd; target = { x: x + .5, y: y + .5 }; }
       }
     p.huntTarget = target;
   }
@@ -407,8 +455,8 @@ function tick() {
   for (const p of players) {
     if (!p.alive) continue;
     if (p.bot) botThink(p); else playerThink(p);
-    const mul = p.speedMul || 1;
-    const tr = (p.bot ? BOT_TURN : TURN) * (mul > 1 ? 2 : 1), d = wrap(p.ta - p.a);
+    const mul = (p.speedMul || 1) * (p.diffSpd || 1);
+    const tr = (p.bot ? BOT_TURN : TURN) * (p.speedMul ? 2 : 1) * (p.diffTurn || 1), d = wrap(p.ta - p.a);
     p.a += Math.max(-tr, Math.min(tr, d));
     p.px = p.x; p.py = p.y;
     p.x += Math.cos(p.a) * SPEED * mul; p.y += Math.sin(p.a) * SPEED * mul;
@@ -548,6 +596,15 @@ function render(t) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = cs * 1.4;
   for (const p of players) {
     if (!p.alive || !p.path.length) continue;
+    if (p.rainbow) { // each little piece of the trail gets the next color, and the colors slowly slide along
+      const pts = p.path.concat([{ x: p.px + (p.x - p.px) * t, y: p.py + (p.y - p.py) * t }]);
+      const base = performance.now() / 10;
+      for (let i = 1; i < pts.length; i++) {
+        ctx.strokeStyle = `hsla(${(base + i * 9) % 360},95%,60%,.85)`;
+        ctx.beginPath(); ctx.moveTo(ox + pts[i - 1].x * cs, oy + pts[i - 1].y * cs); ctx.lineTo(ox + pts[i].x * cs, oy + pts[i].y * cs); ctx.stroke();
+      }
+      continue;
+    }
     ctx.strokeStyle = p.trailC; ctx.beginPath();
     ctx.moveTo(ox + p.path[0].x * cs, oy + p.path[0].y * cs);
     for (let i = 1; i < p.path.length; i++) ctx.lineTo(ox + p.path[i].x * cs, oy + p.path[i].y * cs);
@@ -631,11 +688,12 @@ function applyLook() {
   try { localStorage.setItem('tt-name', $('name').value.trim()); } catch (e) {}
   const wasFast = !!me.speedMul;
   me.name = nm;
-  me.speedMul = mate(me).speedMul = nm.toLowerCase() === 'speed' ? 3 : 0;
+  me.speedMul = mate(me).speedMul = ['speed', 'speedy bod'].includes(nm.toLowerCase()) ? 3 : 0;
   if (!wasFast && me.speedMul) feed('Speed mode: you and your teammate move 3x as fast!');
   const wasBod = !!me.invincible;
-  me.invincible = nm.toLowerCase() === 'bod';
+  me.invincible = ['bod', 'speedy bod'].includes(nm.toLowerCase());
   if (!wasBod && me.invincible) feed('Bod mode: you are invincible!');
+  if (appliedDiff !== diff) { players.forEach(applyDiff); appliedDiff = diff; feed(`Difficulty: ${DIFFS[diff].label}`); }
   const c = PALETTE[myColor];
   if (teamColors[me.team] !== c) {
     const j = teamColors.indexOf(c);
@@ -648,6 +706,7 @@ function applyLook() {
     }
     landDirty = true; lastHi = 0;
   }
+  setMyTrail();
   hud();
 }
 function startGame() {
@@ -705,6 +764,24 @@ $('colors').addEventListener('click', e => {
   buildSwatches(); $('colors').querySelector('[aria-checked="true"]').focus();
 });
 buildSwatches();
+function buildTrails() {
+  $('trails').innerHTML = TRAILS.map(t => `<button type="button" role="radio" title="${t.label}" aria-label="${t.label}" aria-checked="${t.id === myTrail}" data-t="${t.id}" style="background:${t.css || (t.id === 'team' ? 'var(--mine)' : t.id)}">${t.id === 'team' ? '<span style="font:700 11px var(--display);color:#fff">T</span>' : ''}</button>`).join('');
+}
+$('trails').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  myTrail = b.dataset.t; try { localStorage.setItem('tt-trail', myTrail); } catch (err) {}
+  buildTrails(); $('trails').querySelector('[aria-checked="true"]').focus();
+});
+buildTrails();
+function buildDiff() {
+  $('diff').innerHTML = Object.entries(DIFFS).map(([k, d]) => `<button type="button" role="radio" aria-checked="${k === diff}" data-d="${k}">${d.label}</button>`).join('');
+}
+$('diff').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  diff = b.dataset.d; try { localStorage.setItem('tt-diff', diff); } catch (err) {}
+  buildDiff(); $('diff').querySelector('[aria-checked="true"]').focus();
+});
+buildDiff();
 
 newWorld(false); recount(); hud();
 requestAnimationFrame(frame);
